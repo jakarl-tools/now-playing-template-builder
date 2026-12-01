@@ -78,8 +78,8 @@ automatically between tracks.
 | `npm test` | Unit tests for the generator and the two embedded runtimes (~1 s) |
 | `npm run typecheck` | `tsc --noEmit` over `src/` |
 
-`npm run build` does not typecheck on its own; CI runs `npm run typecheck` and `npm test`
-before it builds, so a red suite blocks a deploy.
+`npm run build` does not typecheck on its own; CI runs `npm run typecheck` before it builds,
+so a type error blocks a deploy. The suite is local only — CI does not run it.
 
 ## Project layout
 
@@ -97,7 +97,7 @@ src/
   assets/example-artwork.webp  cover shown in the builder's own preview (inlined at build time)
   lib/overlaySpectrum.js  spectrum runtime, inlined only when enabled
   lib/storage.ts          draft autosave + template slots, with validated reads
-tests/                    node:test suites (motion, spectrum, appearance, wiring)
+tests/                    node:test suites — local only, run with `npm test`
 ```
 
 ## The generated theme's contract
@@ -131,7 +131,7 @@ empty, and unreadable or outdated saved data is dropped on load instead of break
 ## Deploying
 
 Pushing to `main` of **jakarl-tools/now-playing-template-builder** runs
-`.github/workflows/deploy.yml`, which typechecks, runs the tests, then builds and publishes `dist/index.html` to GitHub Pages
+`.github/workflows/deploy.yml`, which typechecks, then builds and publishes `dist/index.html` to GitHub Pages
 (~30 s). That repository is the only deploy target; its Pages source is **GitHub Actions**.
 
 To confirm a deploy landed, check that the response's `Last-Modified` moved:

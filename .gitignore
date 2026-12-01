@@ -32,4 +32,5 @@ promo/
 coverage/
 .vite/
 
-# Test suite is tracked: `npm test`
+# Tests stay on your machine: run them with `npm test`
+tests/
