@@ -8,7 +8,7 @@ This app builds to a single `dist/index.html` (~300 KB, zero external assets) vi
 
 ### One-time setup
 
-1. Create a GitHub repository and push this code.
+1. Push this code to `jakarl-tools/now-playing-template-builder`.
 
 2. In the repo, go to **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**.
 
@@ -25,7 +25,7 @@ git push origin main
 The Actions tab shows the deploy (~30 s). Your URL:
 
 ```
-https://YOUR-USERNAME.github.io/YOUR-REPO-NAME/
+https://jakarl-tools.github.io/now-playing-template-builder/
 ```
 
 ### Manual trigger

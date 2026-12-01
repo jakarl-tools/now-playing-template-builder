@@ -39,6 +39,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck and tests
+        run: npm run typecheck && npm test
+
       - name: Build (single-file output → dist/)
         run: npm run build
 

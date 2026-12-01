@@ -2,6 +2,7 @@
 import { effectiveExit, resolveAnimationSettings } from "../data/animations";
 import { resolveSurfaceEffects, type BackgroundSurface, type SurfaceEffects } from "../data/surfaces";
 import overlayMotionRuntime from "./overlayMotion.js?raw";
+import exampleArtwork from "../assets/example-artwork.webp?inline";
 import overlaySpectrumRuntime from "./overlaySpectrum.js?raw";
 import {
   BuilderState,
@@ -134,7 +135,9 @@ export function fontImportFor(state: BuilderState): string {
     const raw = state.customCss.trim();
     if (!raw) return "";
     if (/^https?:\/\//i.test(raw)) return `@import url('${raw}');`;
-    return raw;
+    // Raw CSS is embedded in a <style> element, so a pasted closing tag would
+    // end the block early and break the exported document.
+    return raw.replace(/<\/style/gi, "<\\/style");
   }
   return FONT_IMPORTS[state.fontId] ?? "";
 }
@@ -470,23 +473,23 @@ function shadeHex(hex: string, amt: number): string {
 }
 
 /**
- * Sample cover used by the builder's live preview only. It is rendered from the
- * current accent colour so the preview stays consistent with what the user
- * picked — never shipped in the real overlay (Now Playing sends track.artwork).
+ * The cover the builder shows in its own preview, so a fresh visit looks like a
+ * real overlay. Inlined at build time (the output stays one self-contained
+ * file) and never written into the generated document — Now Playing supplies
+ * track.artwork, and the preview receives this one through the live patch.
+ * Swap src/assets/example-artwork.webp to change it.
  */
-function mockArt(accent: string): string {
-  const c1 = accent;
-  const c2 = shadeHex(accent, -0.62);
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='${c1}'/><stop offset='1' stop-color='${c2}'/></linearGradient></defs><rect width='300' height='300' fill='url(#g)'/><circle cx='150' cy='150' r='62' fill='none' stroke='rgba(255,255,255,0.55)' stroke-width='14'/><circle cx='150' cy='150' r='20' fill='rgba(255,255,255,0.9)'/></svg>`;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+export function mockArtwork(): string {
+  return exampleArtwork;
 }
 
-function mockPayload(accent: string): string {
+function mockPayload(): string {
   const track: Record<string, unknown> = {
     id: "mock-1",
     title: "At Night",
     artist: "Shakedown",
-    artwork: mockArt(accent),
+    // Supplied by the builder's live patch (mockArtwork) instead.
+    artwork: "",
     label: "Defected Records",
     bpm: 126,
     key: "8A",
@@ -893,7 +896,29 @@ function npPreviewState(phase) {
   }
 }
 window.addEventListener('message', function (event) {
-  if (event.source !== window.parent || !event.data || event.data.type !== 'np-preview-command') return;
+  if (event.source !== window.parent || !event.data) return;
+  /* Live CSS-variable patch: the frame stays mounted, so a colour or size
+     tweak cannot replay the entrance or lose the previewed motion state. */
+  if (event.data.type === 'np-preview-vars') {
+    var patch = event.data.vars || {};
+    var rootStyle = document.documentElement.style;
+    for (var key in patch) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) rootStyle.setProperty(key, patch[key]);
+    }
+    if (typeof event.data.artwork === 'string') {
+      var cover = npEl('artwork');
+      if (cover && cover.getAttribute('src') !== event.data.artwork) {
+        cover.setAttribute('src', event.data.artwork);
+        if (cover.complete && cover.naturalWidth > 0) cover.classList.add('showArtwork');
+      }
+      var label = npEl('np-vinyl-label');
+      if (label) label.style.backgroundImage = event.data.artwork
+        ? 'url(' + JSON.stringify(event.data.artwork) + ')' : '';
+    }
+    npScheduleSideArtwork();
+    return;
+  }
+  if (event.data.type !== 'np-preview-command') return;
   var action = event.data.action;
   if (action === 'status') { npPreviewState(npMotion.state()); return; }
   if (action !== 'show' && action !== 'hide' && action !== 'replay') return;
@@ -916,7 +941,7 @@ window.addEventListener('message', function (event) {
 });
 
 /* Sample data uses exactly the same callbacks as the exported theme. */
-onTrackUpdate(${mockPayload(state.accentColor)});
+onTrackUpdate(${mockPayload()});
 /* Fabricate a previous track so the preview demonstrates the feature. */
 npPreviousTrack = { artist: 'Ferreck Dawn ft Caroline Byrne', title: 'Make Me Weak' };
 npSyncPrevious();
@@ -932,14 +957,53 @@ export function cssText(): string {
   return ART;
 }
 
-export function fullTemplateHtml(
+export interface TemplateParts {
+  /** The @import / @font-face block (only changes with the font settings). */
+  importBlock: string;
+  /** CSS variables: the only piece the preview can patch into a live frame. */
+  vars: CssVars;
+  /** The generated stylesheet, shipped verbatim. */
+  css: string;
+  /** Body markup; changing it is structural and needs a reloaded frame. */
+  body: string;
+  /** The overlay runtime script. */
+  script: string;
+}
+
+/**
+ * The generated document split into the pieces the builder's preview updates
+ * independently. Colour, size, spacing and effect tweaks only move CSS
+ * variables, so they can be patched into a mounted frame without reloading it
+ * (which would replay the entrance and lose the previewed motion state).
+ * Anything that changes the markup or the runtime is baked in and needs a
+ * fresh frame.
+ */
+/**
+ * Preview-only canvas. The shipped overlay leaves the page transparent so OBS
+ * composites it over a scene; the builder shows the same document on a chosen
+ * backdrop (dark, white, or a transparency checker) by patching this variable.
+ */
+/** The transparency checker: the preview canvas default, and its first-paint fallback. */
+export const CHECKER_CANVAS =
+  "repeating-conic-gradient(#2b323d 0% 25%, #1b2028 0% 50%) 0 0 / 24px 24px";
+
+const MOCK_CANVAS = `html{background:var(--np-preview-canvas,${CHECKER_CANVAS})}`;
+
+export function templateParts(
   state: BuilderState,
   opts: { mock?: boolean } = {}
-): string {
-  const mock = !!opts.mock;
-  const importBlock = fontImportFor(state);
-  const vars = resolveCssVars(state);
-  const varBlock = Object.entries(vars)
+): TemplateParts {
+  return {
+    importBlock: fontImportFor(state),
+    vars: resolveCssVars(state),
+    css: opts.mock ? `${cssText()}\n${MOCK_CANVAS}` : cssText(),
+    body: bodyHtml(state),
+    script: runtimeScript(state, !!opts.mock),
+  };
+}
+
+export function assembleTemplate(parts: TemplateParts): string {
+  const varBlock = Object.entries(parts.vars)
     .map(([k, v]) => `  ${k}: ${v};`)
     .join("\n");
 
@@ -948,19 +1012,26 @@ export function fullTemplateHtml(
 <head>
 <meta charset="utf-8" />
 <title>Now Playing · Custom HTML Theme</title>
-${importBlock ? `<style data-imports>${importBlock}</style>` : ""}
+${parts.importBlock ? `<style data-imports>${parts.importBlock}</style>` : ""}
 <style>
 :root {
 ${varBlock}
 }
-${cssText()}
+${parts.css}
 </style>
 </head>
 <body>
-${bodyHtml(state)}
-${runtimeScript(state, mock)}
+${parts.body}
+${parts.script}
 </body>
 </html>`;
+}
+
+export function fullTemplateHtml(
+  state: BuilderState,
+  opts: { mock?: boolean } = {}
+): string {
+  return assembleTemplate(templateParts(state, opts));
 }
 
 /** The generated stylesheet, shipped verbatim. */
@@ -1039,12 +1110,10 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
 #artwork{display:block;width:100%;height:100%;max-width:100%;max-height:100%;
   object-fit:cover;border:0;padding:0;margin:0;opacity:0;transition:opacity .6s ease-out}
 #artwork.showArtwork{opacity:1}
-.np-dock.dock--l{margin-right:0}.np-dock.dock--r{margin-left:0}
 /* artwork horizontal alignment when it sits top/bottom of the text */
 .np-dock.art-x-left{align-self:flex-start}
 .np-dock.art-x-center{align-self:center}
 .np-dock.art-x-right{align-self:flex-end}
-.pad-l{margin-right:0}.pad-r{margin-left:0}
 
 /* ---------- vinyl ---------- */
 .np-vinyl-wrap{--np-vinyl-out:calc(var(--np-art-size,150px) * .52);position:relative}

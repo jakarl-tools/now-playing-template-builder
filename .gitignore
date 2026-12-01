@@ -21,9 +21,15 @@ dist/
 .env
 .env.*
 
+# Promo render workspace — large, regenerable, local only (also keeps
+# Tailwind's source scanner out of it)
+promo/
+
+# One-off local check logs written before a push
+.deploy-*.txt
+
 # Test and build caches
 coverage/
 .vite/
 
-# Local-only tests — kept on disk, never pushed to GitHub
-tests/
+# Test suite is tracked: `npm test`

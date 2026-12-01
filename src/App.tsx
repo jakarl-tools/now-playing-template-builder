@@ -1,10 +1,25 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { EXAMPLES } from "./data/examples";
 import { defaultState, type BuilderState } from "./data/presets";
 import { StyleControls } from "./components/ThemePanel";
 import { TypographyPanel } from "./components/TypographyPanel";
 import { ContentPanel } from "./components/ContentPanel";
 import { PreviewPanel } from "./components/PreviewPanel";
 import { ReferencePanel } from "./components/ReferencePanel";
+import { TemplatesPanel } from "./components/TemplatesPanel";
+import {
+  clearDraft,
+  coerceState,
+  isLocalPreview,
+  loadDraft,
+  loadExampleOverrides,
+  loadTemplates,
+  saveDraft,
+  saveExampleOverrides,
+  saveTemplates,
+  storageAvailable,
+  type SavedTemplate,
+} from "./lib/storage";
 import { SectionGroup } from "./components/ui";
 
 function Logo() {
@@ -24,17 +39,22 @@ function Logo() {
   );
 }
 
-type Tab = "design" | "typography" | "content" | "reference";
+type Tab = "content" | "design" | "typography" | "templates" | "reference";
+
+const STORAGE_BLOCKED = "This browser blocked local saving — export before you close the tab.";
 
 const NAV: {
   id: Tab;
   label: string;
-  icon: "palette" | "type" | "list" | "book";
+  /** Narrow-screen label, where the rail is a five-column strip. */
+  short: string;
+  icon: "palette" | "type" | "list" | "book" | "grid";
 }[] = [
-  { id: "design", label: "Appearance", icon: "palette" },
-  { id: "typography", label: "Typography", icon: "type" },
-  { id: "content", label: "Card content", icon: "list" },
-  { id: "reference", label: "Binder & install", icon: "book" },
+  { id: "templates", label: "Templates", short: "Saved", icon: "grid" },
+  { id: "content", label: "Card content", short: "Card", icon: "list" },
+  { id: "design", label: "Appearance", short: "Look", icon: "palette" },
+  { id: "typography", label: "Typography", short: "Type", icon: "type" },
+  { id: "reference", label: "Binder & install", short: "Binder", icon: "book" },
 ];
 
 function Icon({ name }: { name: (typeof NAV)[number]["icon"] }) {
@@ -66,6 +86,14 @@ function Icon({ name }: { name: (typeof NAV)[number]["icon"] }) {
         <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
       </>
     ),
+    grid: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </>
+    ),
   };
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -77,10 +105,66 @@ function Icon({ name }: { name: (typeof NAV)[number]["icon"] }) {
 type ReactNodeFix = ReactNode;
 
 export default function App() {
-  const [active, setActive] = useState<Tab>("design");
-  const [state, setState] = useState<BuilderState>(defaultState);
+  const [active, setActive] = useState<Tab>("content");
+  // The working design is restored from this browser, so a reload or a crash
+  // never costs a finished theme. Validation lives in lib/storage.ts.
+  const [state, setState] = useState<BuilderState>(() => loadDraft() ?? defaultState);
+  const [templates, setTemplates] = useState<(SavedTemplate | undefined)[]>(() => loadTemplates());
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
+  const canStore = storageAvailable();
+  // Editing the bundled examples is a local-build convenience: the deployed
+  // page keeps shipping the constants from data/examples.ts.
+  const canEditExamples = isLocalPreview();
+  const [exampleOverrides, setExampleOverrides] = useState<Record<string, BuilderState>>(() =>
+    canEditExamples ? loadExampleOverrides() : {}
+  );
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setStorageNotice(saveDraft(state) ? null : STORAGE_BLOCKED);
+    }, 400);
+    return () => window.clearTimeout(id);
+  }, [state]);
 
   const patch = (p: Partial<BuilderState>) => setState((s) => ({ ...s, ...p }));
+
+  // A template or an example is copied in through the same validator, so a
+  // stale saved payload can never reach the panels.
+  const applyState = (next: BuilderState) => setState(coerceState(next));
+
+  const writeSlots = (next: (SavedTemplate | undefined)[]) => {
+    setTemplates(next);
+    if (!saveTemplates(next)) setStorageNotice(STORAGE_BLOCKED);
+  };
+
+  const saveSlot = (index: number, name: string) => {
+    const next = [...templates];
+    next[index] = { name: name.trim().slice(0, 32) || `Template ${index + 1}`, state };
+    writeSlots(next);
+  };
+
+  const deleteSlot = (index: number) => {
+    const next = [...templates];
+    next[index] = undefined;
+    writeSlots(next);
+  };
+
+  const examples = EXAMPLES.map((example) =>
+    exampleOverrides[example.id] ? { ...example, state: exampleOverrides[example.id] } : example
+  );
+
+  const writeExamples = (next: Record<string, BuilderState>) => {
+    setExampleOverrides(next);
+    if (!saveExampleOverrides(next)) setStorageNotice(STORAGE_BLOCKED);
+  };
+
+  const saveExample = (id: string) => writeExamples({ ...exampleOverrides, [id]: state });
+
+  const resetExample = (id: string) => {
+    const next = { ...exampleOverrides };
+    delete next[id];
+    writeExamples(next);
+  };
 
   const setShown = (token: string, on: boolean) =>
     setState((s) => {
@@ -110,7 +194,10 @@ export default function App() {
       fieldOrder: Array.from(new Set([...ordered, ...s.fieldOrder])),
     }));
 
-  const reset = () => setState(defaultState);
+  const reset = () => {
+    setState(defaultState);
+    clearDraft();
+  };
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0a0c11] text-slate-200">
@@ -131,7 +218,7 @@ export default function App() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* side rail + controls */}
         <aside className="flex max-h-[55dvh] min-h-0 w-full shrink-0 flex-col border-r border-white/10 bg-[#0d1017] lg:max-h-none lg:w-[360px] lg:basis-[360px]">
-          <nav aria-label="Builder settings" className="grid shrink-0 grid-cols-4 gap-1 border-b border-white/10 p-2 lg:flex lg:flex-col">
+          <nav aria-label="Builder settings" className="grid shrink-0 grid-cols-5 gap-1 border-b border-white/10 p-2 lg:flex lg:flex-col">
             {NAV.map((n) => (
               <button
                 key={n.id}
@@ -151,7 +238,7 @@ export default function App() {
                 </span>
                 <span className="hidden lg:inline">{n.label}</span>
                 <span className="min-w-0 truncate text-center text-[10px] uppercase tracking-wide lg:hidden">
-                  {n.label.split(" ")[0]}
+                  {n.short}
                 </span>
               </button>
             ))}
@@ -205,6 +292,21 @@ export default function App() {
                   showPrevious={state.showPrevious}
                   onChangeCombine={(v) => patch({ combineTitleArtist: v })}
                   onChangePrevious={(v) => patch({ showPrevious: v })}
+                />
+              )}
+              {active === "templates" && (
+                <TemplatesPanel
+                  templates={templates}
+                  examples={examples}
+                  editedExamples={Object.keys(exampleOverrides)}
+                  canEditExamples={canEditExamples}
+                  canStore={canStore}
+                  notice={storageNotice}
+                  onSaveSlot={saveSlot}
+                  onDeleteSlot={deleteSlot}
+                  onApply={applyState}
+                  onSaveExample={saveExample}
+                  onResetExample={resetExample}
                 />
               )}
               {active === "reference" && <ReferencePanel />}

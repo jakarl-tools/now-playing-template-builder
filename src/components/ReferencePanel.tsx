@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { PLACEHOLDERS } from "../data/placeholders";
+import { copyText } from "../utils/clipboard";
 import { Section } from "./ui";
 
 const CONTRACT = `<!-- the contract your theme must honour -->
@@ -82,6 +84,31 @@ export function ReferencePanel() {
         </div>
       </Section>
 
+      <Section title="Requirements & tips" hint="What the overlay needs to look right" defaultOpen>
+        <ul className="space-y-2 text-[11px] leading-relaxed text-slate-400">
+          <li>
+            • <strong className="text-slate-200">OBS 31 or newer</strong> is recommended (CEF 127);
+            OBS 33 ships CEF 150. The generated CSS uses
+            <code className="text-sky-200"> color-mix()</code>, so OBS 30 and older drop the chip
+            borders, the star bar&apos;s grey base and the card pulse.
+          </li>
+          <li>
+            • <strong className="text-slate-200">Export before you close the tab.</strong> The builder
+            autosaves your draft and three template slots in this browser only — clearing site data
+            removes them, and nothing is uploaded or synced to another device.
+          </li>
+          <li>
+            • <strong className="text-slate-200">Google or custom fonts need network access</strong> when
+            the overlay loads. Pick a system preset, or self-host the face, for a fully offline OBS.
+          </li>
+          <li>
+            • Give the OBS browser source the size of your scene so the responsive layout picks the
+            right arrangement, and keep Now Playing&apos;s overlay URL reachable from OBS
+            (<code className="text-sky-200">http://localhost:9000</code> by default).
+          </li>
+        </ul>
+      </Section>
+
       <Section title="Install it" hint="From your export to OBS in five steps" defaultOpen>
         <ol className="space-y-2.5">
           {[
@@ -138,16 +165,16 @@ function TokenRow({
   hint: string;
   optional: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!(await copyText(code))) return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1200);
+  };
   return (
     <button
       type="button"
-      onClick={() => {
-        try {
-          navigator.clipboard.writeText(code);
-        } catch {
-          /* clipboard unavailable */
-        }
-      }}
+      onClick={copy}
       title="Click to copy"
       className="group flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition hover:border-violet-400/50 hover:bg-violet-500/5"
     >
@@ -164,8 +191,12 @@ function TokenRow({
           {label} · {hint}
         </div>
       </div>
-      <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-400 opacity-0 transition group-hover:opacity-100">
-        copy
+      <span
+        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] transition ${copied
+          ? "bg-emerald-500/20 text-emerald-300"
+          : "bg-white/10 text-slate-400 opacity-0 group-hover:opacity-100"}`}
+      >
+        {copied ? "copied" : "copy"}
       </span>
     </button>
   );

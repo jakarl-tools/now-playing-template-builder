@@ -1,5 +1,12 @@
 import { memo, useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
-import { fullTemplateHtml } from "../lib/makeTemplate";
+import {
+  assembleTemplate,
+  CHECKER_CANVAS,
+  fullTemplateHtml,
+  mockArtwork,
+  templateParts,
+} from "../lib/makeTemplate";
+import { copyText } from "../utils/clipboard";
 import type { BuilderState } from "../data/presets";
 import { IconBtn } from "./ui";
 
@@ -69,23 +76,55 @@ function relativeLuminance(hex: string): number {
   }, 0);
 }
 
+/** Canvas values for --np-preview-canvas; the export never sees this variable. */
+const BACKDROPS = [
+  { label: "Dark", value: "#0b0f17", title: "Dark preview canvas" },
+  { label: "White", value: "#ffffff", title: "White preview canvas" },
+  {
+    label: "Checker",
+    value: CHECKER_CANVAS,
+    title: "Transparency checker: what the overlay leaves see-through",
+  },
+] as const;
+
+type Backdrop = (typeof BACKDROPS)[number];
+
 export const PreviewPanel = memo(function PreviewPanel({
   state,
 }: {
   state: BuilderState;
 }) {
   const [view, setView] = useState<View>("preview");
+  // Opens on the transparency checker: it shows what the overlay leaves see-through,
+  // and the document's own fallback is the same checker, so there is no flash.
+  const [backdrop, setBackdrop] = useState<Backdrop>(BACKDROPS[2]);
   const [notice, setNotice] = useState<Notice>(null);
   const [motionStatus, setMotionStatus] = useState<MotionStatus>("loading");
   const frame = useRef<HTMLIFrameElement>(null);
   const playbackFrame = useRef<number | null>(null);
   const panelId = useId();
   const source = useMemo(() => fullTemplateHtml(state), [state]);
-  const previewDoc = useMemo(() => fullTemplateHtml(state, { mock: true }), [state]);
+  // Markup, stylesheet and runtime are rebuilt only when they actually change.
+  // Everything else arrives as a CSS-variable patch into the running frame, so
+  // a colour or size tweak never reloads it or replays the entrance.
+  const preview = useMemo(() => templateParts(state, { mock: true }), [state]);
+  const structureKey = [preview.importBlock, preview.css, preview.body, preview.script].join("\u0000");
+  const artwork = useMemo(() => mockArtwork(), []);
+  const [doc, setDoc] = useState(() => assembleTemplate(preview));
+  const loadedStructure = useRef(structureKey);
+  const latestParts = useRef(preview);
+  const rebuildTimer = useRef<number | null>(null);
 
   const send = (action: PlaybackAction | "status") => {
     // The srcDoc sandbox has an opaque origin; both sides validate the sender window.
     frame.current?.contentWindow?.postMessage({ type: "np-preview-command", action }, "*");
+  };
+
+  // Applies the live CSS-variable patch (and the accent-coloured sample cover)
+  // to the mounted frame. No reload, so the previewed motion state survives.
+  const sendPatch = () => {
+    const vars = { ...preview.vars, "--np-preview-canvas": backdrop.value };
+    frame.current?.contentWindow?.postMessage({ type: "np-preview-vars", vars, artwork }, "*");
   };
 
   const play = (action: PlaybackAction) => {
@@ -97,6 +136,34 @@ export const PreviewPanel = memo(function PreviewPanel({
       send(action);
     });
   };
+
+  // Keep the newest parts available to the debounced rebuild below.
+  useEffect(() => {
+    latestParts.current = preview;
+  }, [preview]);
+
+  // Structural changes (artwork position, chips vs text, field order, plates,
+  // spectrum, vinyl, motion settings) need a fresh document. Debounced so a
+  // slider drag or a typed font name reloads the frame once, not per step.
+  useEffect(() => {
+    if (structureKey === loadedStructure.current) return;
+    if (rebuildTimer.current !== null) window.clearTimeout(rebuildTimer.current);
+    rebuildTimer.current = window.setTimeout(() => {
+      rebuildTimer.current = null;
+      loadedStructure.current = structureKey;
+      setDoc(assembleTemplate(latestParts.current));
+    }, 120);
+  }, [structureKey]);
+
+  useEffect(() => () => {
+    if (rebuildTimer.current !== null) window.clearTimeout(rebuildTimer.current);
+  }, []);
+
+  // Live CSS-variable patch for the mounted frame. A rebuilt document is a new
+  // frame, so it is in here too: it must receive the canvas and cover again.
+  useEffect(() => {
+    sendPatch();
+  }, [preview.vars, artwork, backdrop, doc]);
 
   useEffect(() => {
     setMotionStatus("loading");
@@ -114,7 +181,7 @@ export const PreviewPanel = memo(function PreviewPanel({
       if (playbackFrame.current !== null) window.cancelAnimationFrame(playbackFrame.current);
       playbackFrame.current = null;
     };
-  }, [previewDoc]);
+  }, [doc]);
 
   // Auto-dismiss the toast.
   useEffect(() => {
@@ -153,40 +220,11 @@ export const PreviewPanel = memo(function PreviewPanel({
     if (!source) return;
     // Clipboard.writeText requires a focused document.
     if (document.hasFocus && !document.hasFocus()) window.focus();
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(source);
-        setNotice({ kind: "ok", text: "Copied template to clipboard" });
-        return;
-      }
-    } catch (err) {
-      console.warn("Clipboard API failed, falling back to execCommand", err);
-    }
-    // Fallback for http://, older browsers, or permission denial.
-    try {
-      const ta = document.createElement("textarea");
-      ta.value = source;
-      ta.setAttribute("readonly", "");
-      ta.style.position = "fixed";
-      ta.style.top = "-1000px";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(ta);
-      if (ok) setNotice({ kind: "ok", text: "Copied template to clipboard" });
-      else
-        setNotice({
-          kind: "warn",
-          text: "Copy not allowed — use the HTML source tab.",
-        });
-    } catch (err) {
-      console.error("Copy failed", err);
-      setNotice({
-        kind: "err",
-        text: "Copy failed — switch to the HTML source tab to grab it manually.",
-      });
-    }
+    setNotice(
+      (await copyText(source))
+        ? { kind: "ok", text: "Copied template to clipboard" }
+        : { kind: "warn", text: "Copy not allowed — use the HTML source tab." }
+    );
   };
 
   return (
@@ -218,6 +256,22 @@ export const PreviewPanel = memo(function PreviewPanel({
             </button>
           </div>
         </div>
+        <div className="flex shrink-0 items-center gap-1.5" role="group" aria-label="Preview backdrop">
+          <span className="text-[10px] uppercase tracking-wider text-slate-500">Backdrop</span>
+          {BACKDROPS.map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              className="preview-view-button"
+              aria-pressed={backdrop === option}
+              title={option.title}
+              onClick={() => setBackdrop(option)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
         <div className="ml-auto flex shrink-0 items-center gap-1.5" role="group" aria-label="HTML source and export">
           <button
             type="button"
@@ -272,10 +326,13 @@ export const PreviewPanel = memo(function PreviewPanel({
         >
           <PreviewPane
             state={state}
-            doc={previewDoc}
+            doc={doc}
             frame={frame}
             motionStatus={motionStatus}
-            onLoad={() => send("status")}
+            onLoad={() => {
+              send("status");
+              sendPatch();
+            }}
           />
         </div>
         <div

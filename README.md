@@ -1,1 +1,153 @@
-"# now-playing-template-builder" 
+# Now Playing Custom Theme Builder
+
+A browser-only builder that generates a single self-contained `custom_html_template.html`
+for [Now Playing](https://www.triode.app/)'s **Custom HTML** theme slot — the overlay you put
+in an OBS browser source.
+
+- **Live builder:** <https://jakarl-tools.github.io/now-playing-template-builder/>
+- **Repository:** <https://github.com/jakarl-tools/now-playing-template-builder>
+
+## What it does
+
+You set colours, typography, layout, the fields that show on the card and how they animate.
+The app paints the result in a live preview that runs the **real** generated theme (same
+runtime, sample track), then exports one `.html` file containing all markup, CSS and JS.
+
+- Nothing is sent anywhere. The current design and up to three templates are saved in this
+  browser's `localStorage` (see [Where your work is saved](#where-your-work-is-saved)).
+- The exported file is self-contained (~40 KB). Only a Google/custom font adds a
+  `fonts.googleapis.com` (or your own) `@import`.
+
+## Requirements
+
+| Where | Needs |
+| --- | --- |
+| Building locally | Node **20.19+** or **22.12+** (Vite 7) and npm |
+| Builder UI | Any current Chrome, Edge or Firefox |
+| Overlay in OBS | **OBS 31 or newer** recommended (CEF 127). OBS 33 ships CEF 150. The generated CSS uses `color-mix()`, so OBS 30 and older (Chromium 103) drop chip borders, the star bar's grey base and the border pulse. |
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # http://127.0.0.1:5173
+```
+
+## Using the builder
+
+1. **Appearance** — four colours, entrance/exit animations, the full-card / title / artist
+   plates (fill, transparency, corners, border, drop shadow, optional border pulse), layout
+   (artwork position, shape, sleeve or vinyl, divider, text justification) and the decorative
+   spectrum wave.
+2. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
+   the title, artist and detail text.
+3. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
+   and pick how the rating renders (numeric or five stars).
+4. **Live Preview** — `Backdrop` switches the canvas behind the overlay between dark, white and
+   a transparency checker (view-only: the export stays transparent for OBS). `Show`, `Hide` and
+   `Replay Cycle` call the same `onShow` / `onHide` /
+   track-change path Now Playing uses. `HTML Source` shows the exact bytes you export; the copy
+   and download buttons both produce `custom_html_template.html`.
+
+5. **Templates** — save up to three designs in this browser, or start from one of the three
+   examples. Loading copies a design into the editor; on the deployed page the examples are
+   read-only. While the builder is served locally (`npm run dev`, `npm run preview`, a
+   `file://` copy), each example also gets **Update with current design** and **Reset to
+   shipped**, so you can author the examples on your own machine.
+
+## Installing the theme
+
+1. In Now Playing, open the app settings folder — it ships a read-only
+   `custom_html_template.html` starter. Never edit it in place.
+2. Download (or copy) this builder's output and use the same filename.
+3. Now Playing → **Settings → Theme editor → Custom HTML** (Pro) → **Select HTML file**.
+4. Use the app's test-track buttons and check the artwork appears.
+5. In OBS add a **Browser Source** pointing at the overlay URL (usually
+   `http://localhost:9000`; the port is shown at the bottom of the Now Playing window).
+
+Enable Now Playing's **Hide After** setting if you want the theme's exit animation to play
+automatically between tracks.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server with hot reload |
+| `npm run build` | Single-file build → `dist/index.html` |
+| `npm run preview` | Serve the built file at <http://localhost:4173> |
+| `npm test` | Unit tests for the generator and the two embedded runtimes (~1 s) |
+| `npm run typecheck` | `tsc --noEmit` over `src/` |
+
+`npm run build` does not typecheck on its own; CI runs `npm run typecheck` and `npm test`
+before it builds, so a red suite blocks a deploy.
+
+## Project layout
+
+```
+src/
+  App.tsx                 shell, tabs, theme state
+  components/             one panel per tab + shared UI primitives
+  data/presets.ts         BuilderState, defaults, fonts
+  data/placeholders.ts    Now Playing track fields and their samples
+  data/animations.ts      entrance/exit settings, reverse-exit resolution
+  data/surfaces.ts        background plate effects with defaults
+  data/examples.ts        the three read-only example themes
+  lib/makeTemplate.ts     the generator: CSS vars, markup, runtime, document
+  lib/overlayMotion.js    entrance/exit runtime, inlined into the export
+  assets/example-artwork.webp  cover shown in the builder's own preview (inlined at build time)
+  lib/overlaySpectrum.js  spectrum runtime, inlined only when enabled
+  lib/storage.ts          draft autosave + template slots, with validated reads
+tests/                    node:test suites (motion, spectrum, appearance, wiring)
+```
+
+## The generated theme's contract
+
+Now Playing injects jQuery + socket.io into `<head>` when it serves the file and calls, on the
+window:
+
+- `onTrackUpdate(track)` — every track change, after the configured delay
+- `onHide()` / `onShow()` — the **Hide After** setting
+
+There is **no** `{{ token }}` substitution; the theme paints the track object itself. Fields
+read: `title`, `artist`, `label`, `comment`, `remix` (falls back to `remixer` / `remixedBy` /
+`mix`), `bpm`, `key`, `rating` (normalised to 5) and `length` (seconds, milliseconds or an
+already formatted `m:ss`). Empty or missing fields hide their element, so optional tags never
+leave gaps or stray separators. The overlay stays invisible until the first track arrives, and
+reduced-motion preferences are respected.
+
+## Where your work is saved
+
+| What | Stored in | Survives |
+| --- | --- | --- |
+| Current draft | `localStorage` → `np-builder.draft.v1` | reloads and crashes; gone when site data is cleared |
+| Up to 3 templates | `localStorage` → `np-builder.templates.v1` | same |
+| Local example edits | `localStorage` → `np-builder.examples.v1` | local builds only; the deployed page ignores them |
+| The 3 examples | compiled into `src/data/examples.ts` | always; read-only unless the builder is local |
+
+Nothing is uploaded and there is no account, so saved slots are private to the browser that
+made them. Two visitors see independent slots, the same person on a second device starts
+empty, and unreadable or outdated saved data is dropped on load instead of breaking the panels.
+
+## Deploying
+
+Pushing to `main` of **jakarl-tools/now-playing-template-builder** runs
+`.github/workflows/deploy.yml`, which typechecks, runs the tests, then builds and publishes `dist/index.html` to GitHub Pages
+(~30 s). That repository is the only deploy target; its Pages source is **GitHub Actions**.
+
+To confirm a deploy landed, check that the response's `Last-Modified` moved:
+
+```bash
+curl -sI https://jakarl-tools.github.io/now-playing-template-builder/ | grep -i last-modified
+```
+
+See `DEPLOY.md` for the one-time setup and the Netlify/Vercel alternatives.
+
+## Notes and limits
+
+- The design autosaves to this browser and can be kept in three named slots. **Reset** clears the
+  draft; saved slots are untouched. Export anything you want to keep outside this browser.
+- The preview reloads its iframe only for structural changes (artwork position, field order,
+  chips vs text, plates, spectrum, vinyl, motion settings). Colour, size and effect tweaks are
+  patched into the running frame as CSS variables, so they do not replay the entrance.
+- The spectrum is decorative motion, not audio analysis — it needs no microphone.
+- `dist/` is generated by CI and never committed.
