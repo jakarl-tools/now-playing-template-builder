@@ -81,7 +81,7 @@ const NAV: {
   { id: "design", label: "Appearance", short: "Look", icon: "palette", cardOnly: true },
   { id: "typography", label: "Typography", short: "Type", icon: "type", cardOnly: true },
   { id: "animation", label: "Animations", short: "Motion", icon: "motion" },
-  { id: "reference", label: "Binder & install", short: "Binder", icon: "book" },
+  { id: "reference", label: "Binder & install", short: "Binder", icon: "book", dividerBefore: true },
 ];
 
 function Icon({ name }: { name: (typeof NAV)[number]["icon"] }) {
