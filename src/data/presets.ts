@@ -406,6 +406,26 @@ export const defaultState: BuilderState = {
 
 };
 
+/**
+ * The look Cyber shipped with: the neon palette, artwork on the left and the
+ * frame at its standard settings. The panel's Apply button drops it in as a
+ * patch, so a re-skinned frame can be brought back in one click.
+ */
+export const CYBER_DEFAULTS: Partial<BuilderState> = {
+  textColor: "#3ef0ff",
+  mutedColor: "#ff4fd8",
+  accentColor: "#8b5cff",
+  chipColor: "#0b1230",
+  artPosition: "left",
+  cyberGlow: 2,
+  cyberCorner: "notch",
+  cyberScanlines: true,
+  cyberChevrons: true,
+  cyberHeader: true,
+  cyberFooter: "MUSIC FUELS A BRIGHTER TOMORROW",
+  cyberScale: 1,
+};
+
 /** Fields drawn as flowing tagline text. */
 export const TEXT_FIELDS = ["title", "artist", "label", "comment", "remix"];
 /** Fields that support either chip or plain-text presentation. */

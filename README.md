@@ -58,8 +58,8 @@ npm run dev        # http://127.0.0.1:5173
    transition, whether the overlay is the card or the tape.
 5. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
    the title, artist and detail text.
-6. **Templates** — four read-only examples and three slots saved in this browser, at the bottom
-   of the rail below a rule, with the install notes. Each example is one compact row: **Use** loads it, and a
+6. **Templates** — four read-only examples and three slots saved in this browser, first in the rail
+   under the theme switcher and only while the classic card is active. Each example is one compact row: **Use** loads it, and a
    local build (`npm run dev`, `npm run preview`, a `file://` copy) adds **Save** and **Reset**
    so you can author the examples on your own machine.
 7. **Live Preview** — `Backdrop` switches the canvas behind the overlay between dark, white and

@@ -67,18 +67,20 @@ const NAV: {
   cassetteOnly?: boolean;
   /** Panel that only exists while the cyber theme is active. */
   cyberOnly?: boolean;
+  /** Panel that only exists for the classic card. */
+  classicOnly?: boolean;
   /** Draw a rule above this item, to start a new group. */
   dividerBefore?: boolean;
 }[] = [
-  // A theme's own panel leads, so its settings read as belonging to the theme
-  // picked above, not as another card panel.
+  // The examples lead: they belong to the switcher above, and the sets only
+  // exist for the classic card. Each theme's own panel follows the same rule.
+  { id: "templates", label: "Templates", short: "Saved", icon: "grid", classicOnly: true },
   { id: "cyber", label: "Cyber", short: "Cyber", icon: "bolt", cyberOnly: true },
   { id: "tape", label: "Tape", short: "Tape", icon: "tape", cassetteOnly: true },
   { id: "content", label: "Card content", short: "Card", icon: "list", cardOnly: true },
   { id: "design", label: "Appearance", short: "Look", icon: "palette", cardOnly: true },
   { id: "typography", label: "Typography", short: "Type", icon: "type", cardOnly: true },
   { id: "animation", label: "Animations", short: "Motion", icon: "motion" },
-  { id: "templates", label: "Templates", short: "Saved", icon: "grid", dividerBefore: true },
   { id: "reference", label: "Binder & install", short: "Binder", icon: "book" },
 ];
 
@@ -152,13 +154,17 @@ export default function App() {
   // The working design is restored from this browser, so a reload or a crash
   // never costs a finished theme. Validation lives in lib/storage.ts.
   const [state, setState] = useState<BuilderState>(() => loadDraft() ?? defaultState);
+  const classic = state.overlayTheme === "classic";
   const cassette = state.overlayTheme === "cassette";
   const cyber = state.overlayTheme === "cyber";
   // Cassette draws the whole overlay itself, so the card panels stay listed but
   // disabled. Cyber lays the same artwork and text out in a neon frame, so it keeps
   // them and adds a panel of its own for the frame.
   const nav = NAV.filter(
-    (item) => !(item.cassetteOnly && !cassette) && !(item.cyberOnly && !cyber)
+    (item) =>
+      !(item.cassetteOnly && !cassette) &&
+      !(item.cyberOnly && !cyber) &&
+      !(item.classicOnly && !classic)
   );
   const [templates, setTemplates] = useState<(SavedTemplate | undefined)[]>(() => loadTemplates());
   const [storageNotice, setStorageNotice] = useState<string | null>(null);

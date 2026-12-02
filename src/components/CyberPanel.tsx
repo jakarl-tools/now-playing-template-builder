@@ -1,4 +1,4 @@
-import type { BuilderState, CyberCorner } from "../data/presets";
+import { CYBER_DEFAULTS, type BuilderState, type CyberCorner } from "../data/presets";
 import { Pills, Section, Slider, Switch } from "./ui";
 
 /**
@@ -15,6 +15,22 @@ export function CyberPanel({
 }) {
   return (
     <div>
+      <div className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2">
+        <div className="min-w-0">
+          <p className="text-[12px] text-slate-200">Cyber defaults</p>
+          <p className="text-[11px] text-slate-500">
+            Neon palette, artwork left, frame at its standard settings
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onPatch(CYBER_DEFAULTS)}
+          className="shrink-0 rounded-md border border-white/10 px-2 py-1 text-[11px] text-slate-300 transition hover:border-violet-400/50 hover:bg-violet-500/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+        >
+          Apply
+        </button>
+      </div>
+
       <Section
         title="Frame"
         hint="Neon shell, bloom and the two decoration layers"
