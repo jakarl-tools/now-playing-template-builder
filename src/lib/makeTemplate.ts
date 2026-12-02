@@ -142,13 +142,22 @@ function hexToRgba(hex: string, alpha: number): string {
 
 function surfaceCssVars(surface: BackgroundSurface, value: SurfaceEffects | undefined): CssVars {
   const effects = resolveSurfaceEffects(value, surface);
+  // Both are box-shadow layers on the same plate. The glow goes first: the earlier
+  // layer paints on top, so the drop shadow stays readable over its own halo.
+  const layers: string[] = [];
+  if (effects.glowEnabled && effects.glowSize > 0) {
+    layers.push(`0 0 ${effects.glowSize}px ${hexToRgba(effects.glowColor, effects.glowOpacity / 100)}`);
+  }
+  if (effects.shadowEnabled) {
+    layers.push(
+      `${shadowOffsetX(effects)} ${shadowOffsetY(effects)} ${effects.shadowBlur}px ${hexToRgba(effects.shadowColor, effects.shadowOpacity / 100)}`
+    );
+  }
   return {
     [`--np-${surface}-border`]: effects.borderEnabled
       ? `${effects.borderWidth}px solid ${hexToRgba(effects.borderColor, effects.borderOpacity / 100)}`
       : "0px solid transparent",
-    [`--np-${surface}-shadow`]: effects.shadowEnabled
-      ? `${shadowOffsetX(effects)} ${shadowOffsetY(effects)} ${effects.shadowBlur}px ${hexToRgba(effects.shadowColor, effects.shadowOpacity / 100)}`
-      : "none",
+    [`--np-${surface}-shadow`]: layers.length ? layers.join(", ") : "none",
   };
 }
 

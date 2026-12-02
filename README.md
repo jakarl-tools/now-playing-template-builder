@@ -52,7 +52,7 @@ npm run dev        # http://127.0.0.1:5173
 2. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
    and pick how the rating renders (numeric or five stars).
 3. **Appearance** — four colours, the full-card / title / artist plates (fill, transparency,
-   corners, border, drop shadow, optional border pulse), layout (artwork position, shape,
+   corners, border, glow, drop shadow, optional border pulse), layout (artwork position, shape,
    sleeve or vinyl, divider, text justification) and the decorative spectrum wave.
 4. **Animations** — entrance and exit effect, direction, duration, staging and the track-change
    transition, whether the overlay is the card or the tape.

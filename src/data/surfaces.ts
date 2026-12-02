@@ -12,6 +12,11 @@ export interface SurfaceEffects {
   shadowBlur: number;
   /** Degrees, 0 = down, 90 = right, 180 = up. Default 45 → down & right. */
   shadowAngle: number;
+  /** Symmetrical halo around the plate, drawn under the drop shadow. */
+  glowEnabled: boolean;
+  glowColor: string;
+  glowOpacity: number;
+  glowSize: number;
 }
 
 const TEXT_SURFACE_EFFECTS: SurfaceEffects = {
@@ -25,6 +30,10 @@ const TEXT_SURFACE_EFFECTS: SurfaceEffects = {
   shadowDistance: 6,
   shadowBlur: 16,
   shadowAngle: 45,
+  glowEnabled: false,
+  glowColor: "#8b5cff",
+  glowOpacity: 55,
+  glowSize: 34,
 };
 
 export const DEFAULT_SURFACE_EFFECTS: Record<BackgroundSurface, SurfaceEffects> = {
@@ -64,5 +73,9 @@ export function resolveSurfaceEffects(value: Partial<SurfaceEffects> | undefined
     shadowDistance: bounded(value?.shadowDistance, fallback.shadowDistance, 50),
     shadowBlur: bounded(value?.shadowBlur, fallback.shadowBlur, 80),
     shadowAngle: bounded(value?.shadowAngle, fallback.shadowAngle, 360),
+    glowEnabled: value?.glowEnabled ?? fallback.glowEnabled,
+    glowColor: color(value?.glowColor, fallback.glowColor),
+    glowOpacity: bounded(value?.glowOpacity, fallback.glowOpacity, 100),
+    glowSize: bounded(value?.glowSize, fallback.glowSize, 120),
   };
 }

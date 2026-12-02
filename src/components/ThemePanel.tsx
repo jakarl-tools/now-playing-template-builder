@@ -105,6 +105,32 @@ function BackgroundBlock({
           </div>
           <div className="space-y-3 border-t border-white/10 pt-3">
             <div className="flex items-center justify-between gap-3">
+              <span className="text-[12px] font-medium text-slate-300">Glow</span>
+              <Switch on={effects.glowEnabled} label={`${title} glow`}
+                onChange={(glowEnabled) => onEffects({ ...effects, glowEnabled })} />
+            </div>
+            {effects.glowEnabled && (
+              <>
+                <ColorField label="Glow colour" value={effects.glowColor}
+                  ariaLabel={`${title} glow colour`}
+                  onChange={(glowColor) => onEffects({ ...effects, glowColor })} />
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <span className="text-[12px] text-slate-400">Transparency</span>
+                  <Slider min={0} max={100} value={100 - effects.glowOpacity} suffix="%"
+                    label={`${title} glow transparency`}
+                    onChange={(transparency) => onEffects({ ...effects, glowOpacity: 100 - transparency })} />
+                </div>
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <span className="text-[12px] text-slate-400">Size</span>
+                  <Slider min={0} max={120} value={effects.glowSize} suffix="px"
+                    label={`${title} glow size`}
+                    onChange={(glowSize) => onEffects({ ...effects, glowSize })} />
+                </div>
+              </>
+            )}
+          </div>
+          <div className="space-y-3 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between gap-3">
               <span className="text-[12px] font-medium text-slate-300">Drop shadow</span>
               <Switch on={effects.shadowEnabled} label={`${title} drop shadow`}
                 onChange={(shadowEnabled) => onEffects({ ...effects, shadowEnabled })} />
