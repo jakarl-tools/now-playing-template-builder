@@ -401,6 +401,7 @@ export default function App() {
                   customStack={state.customStack}
                   customCss={state.customCss}
                   titleSize={state.titleSize}
+                  titleMaxLines={state.titleMaxLines}
                   artistSize={state.artistSize}
                   metaSize={state.metaSize}
                   titleVariant={state.titleVariant}

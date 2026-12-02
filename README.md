@@ -51,13 +51,16 @@ npm run dev        # http://127.0.0.1:5173
    chevrons, the NOW PLAYING header and the footer tagline.
 2. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
    and pick how the rating renders (numeric or five stars).
-3. **Appearance** — four colours, the full-card / title / artist plates (fill, transparency,
-   corners, border, glow, drop shadow, optional border pulse), layout (artwork position, shape,
-   sleeve or vinyl, divider, text justification) and the decorative spectrum wave.
+3. **Appearance** — four colours, the card's width (hug the content, a maximum, or a fixed
+   width that keeps the same footprint on every track), the full-card / title / artist plates
+   (fill, transparency, corners, border, glow, drop shadow, optional border pulse), layout
+   (artwork position, shape, sleeve or vinyl, divider, text justification) and the decorative
+   spectrum wave.
 4. **Animations** — entrance and exit effect, direction, duration, staging and the track-change
    transition, whether the overlay is the card or the tape.
 5. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
-   the title, artist and detail text.
+   the title, artist and detail text. The title's line budget (1–3 lines) decides where a
+   long title ends in an ellipsis; the artist line is always one line, ellipsised to fit.
 6. **Templates** — four read-only examples and three slots saved in this browser, first in the rail
    under the theme switcher and only while the classic card is active. Each example is one compact row: **Use** loads it, and a
    local build (`npm run dev`, `npm run preview`, a `file://` copy) adds **Save** and **Reset**

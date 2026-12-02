@@ -118,6 +118,8 @@ export type CassetteArt = "tape-1" | "tape-2" | "tape-3" | "tape-4" | "tape-5";
 
 /** Corner treatment shared by every background surface. */
 export type CornerStyle = "rounded" | "square";
+/** How wide the card grows: hug the content, hug up to a cap, or an exact width. */
+export type CardWidthMode = "auto" | "max" | "fixed";
 export type ArtworkShape = CornerStyle | "circle";
 
 export interface BuilderState {
@@ -136,6 +138,8 @@ export interface BuilderState {
   cardOpacity: number;
   cardPadding: number;
   cardCorner: CornerStyle;
+  cardWidthMode: CardWidthMode;
+  cardWidth: number;
   cardEffects: SurfaceEffects;
 
   // background plate hugging just the title text
@@ -190,6 +194,8 @@ export interface BuilderState {
 
   // typography
   titleSize: number; // px
+  /** How many lines the title may take before an ellipsis lands. 1–3. */
+  titleMaxLines: number;
   artistSize: number;
   /** shared size for everything that isn't the title or artist (tagline + chips) */
   metaSize: number; // px
@@ -302,6 +308,8 @@ export const defaultState: BuilderState = {
   cardOpacity: 82,
   cardPadding: 24,
   cardCorner: "rounded",
+  cardWidthMode: "auto",
+  cardWidth: 460,
   cardEffects: { ...DEFAULT_SURFACE_EFFECTS.card },
 
   showTitleBackground: false,
@@ -341,6 +349,7 @@ export const defaultState: BuilderState = {
   artStyle: "sleeve",
 
   titleSize: 42,
+  titleMaxLines: 2,
   artistSize: 30,
   metaSize: 15,
   titleVariant: "regular",

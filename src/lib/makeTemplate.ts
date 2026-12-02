@@ -172,6 +172,11 @@ function shadowOffsetY(effects: SurfaceEffects): string {
   return `${Math.round(Math.cos(rad) * effects.shadowDistance * 100) / 100}px`;
 }
 
+/** Card width in px, bounded so a saved or pasted value cannot break the card. */
+function cardWidthPx(state: BuilderState): number {
+  return Math.round(Math.max(240, Math.min(1200, state.cardWidth || 460)));
+}
+
 export function resolveCssVars(state: BuilderState): CssVars {
   const f = { stack: resolveFontStack(state) };
 
@@ -189,6 +194,12 @@ export function resolveCssVars(state: BuilderState): CssVars {
     "--np-card": hexToRgba(state.cardColor, state.cardOpacity / 100),
     "--np-card-pad": `${state.cardPadding}px`,
     "--np-card-radius": state.cardCorner === "square" ? "0px" : "18px",
+    // Card width: hug the content, hug up to a cap, or an exact width. Both
+    // bounded forms clamp to 100% so the card can never overflow a small source.
+    "--np-card-w": state.cardWidthMode === "fixed"
+      ? `min(${cardWidthPx(state)}px,100%)` : "fit-content",
+    "--np-card-maxw": state.cardWidthMode === "max"
+      ? `min(${cardWidthPx(state)}px,100%)` : "100%",
     "--np-title-bg": hexToRgba(state.titleBgColor, state.titleBgOpacity / 100),
     "--np-title-radius": state.titleBgCorner === "square" ? "0px" : "10px",
     "--np-artist-bg": hexToRgba(state.artistBgColor, state.artistBgOpacity / 100),
@@ -207,6 +218,8 @@ export function resolveCssVars(state: BuilderState): CssVars {
       : `${state.artistTracking}em`,
     "--np-font": f.stack,
     "--np-title": `${state.titleSize}px`,
+    // Title line budget: a longer title is cut with an ellipsis at the last line.
+    "--np-title-lines": String(Math.max(1, Math.min(3, state.titleMaxLines || 2))),
     "--np-artist": `${state.artistSize}px`,
     "--np-meta": `${state.metaSize}px`,
     "--np-radii": state.artworkShape === "circle" ? "50%"
@@ -1370,7 +1383,9 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
 /* text justification */
 .np-txt.align-center{align-items:center;text-align:center}
 .np-txt.align-right{align-items:flex-end;text-align:right}
-.np-panel{position:relative;isolation:isolate;width:fit-content;max-width:100%;padding:var(--np-card-pad,24px);
+.np-panel{position:relative;isolation:isolate;
+  width:var(--np-card-w,fit-content);max-width:var(--np-card-maxw,100%);
+  padding:var(--np-card-pad,24px);
   border-radius:var(--np-card-radius,18px)}
 .np-panel-backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none;
   border-radius:inherit;background:var(--np-card);
@@ -1447,12 +1462,15 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
 /* ---------- type ---------- */
 .np-title{margin:0;font-size:var(--np-title,44px);line-height:.98;font-weight:var(--np-title-weight,900);
   letter-spacing:var(--np-title-spacing,-.018em);color:var(--np-text);text-transform:var(--np-case,none);
-  font-style:var(--np-style,normal);text-wrap:balance}
+  font-style:var(--np-style,normal);text-wrap:pretty;
+  display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:var(--np-title-lines,2);overflow:hidden}
 /* background plate hugging just the title text */
 .np-title.has-bg{width:fit-content;max-width:100%;padding:.16em .34em;
   background:var(--np-title-bg);border-radius:var(--np-title-radius,10px);
   border:var(--np-title-border,0px solid transparent);box-shadow:var(--np-title-shadow,none)}
-.np-artist-row{display:flex;align-items:center;gap:9px;margin-top:clamp(7px,1.1vw,12px)}
+.np-artist-row{display:flex;align-items:center;gap:9px;margin-top:clamp(7px,1.1vw,12px);
+  min-width:0;max-width:100%}
 /* background plate hugging just the artist line */
 .np-artist-row.has-bg{width:fit-content;max-width:100%;padding:.32em .55em;
   background:var(--np-artist-bg);border-radius:var(--np-artist-radius,8px);
@@ -1460,7 +1478,10 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
 .np-mark{width:22px;height:2px;background:var(--np-accent);border-radius:2px;flex:none}
 .np-artist-row h2{font-size:var(--np-artist,17px);font-weight:var(--np-artist-weight,600);
   letter-spacing:var(--np-artist-spacing,.12em);text-transform:var(--np-artist-case,uppercase);
-  font-style:var(--np-artist-style,normal);color:var(--np-muted);margin:0}
+  font-style:var(--np-artist-style,normal);color:var(--np-muted);margin:0;
+  /* The artist line never wraps: a long name ends in an ellipsis so the
+     card keeps its height and the row stays on the title's baseline. */
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* combined title + artist on one baseline-aligned line. The artist adopts the
    title's size, weight and tracking so the pair reads as a single line; the
    accent dash is dropped by the markup and the separator does the dividing. */

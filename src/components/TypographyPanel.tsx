@@ -154,6 +154,7 @@ export function TypographyPanel({
   titleVariant,
   titleWeight,
   titleTracking,
+  titleMaxLines,
   artistVariant,
   artistWeight,
   artistTracking,
@@ -166,6 +167,8 @@ export function TypographyPanel({
   customStack: string;
   customCss: string;
   titleSize: number;
+  /** How many lines the title may take before an ellipsis. */
+  titleMaxLines: number;
   artistSize: number;
   metaSize: number;
   titleVariant: string;
@@ -186,6 +189,7 @@ export function TypographyPanel({
     customStack?: string;
     customCss?: string;
     titleSize?: number;
+    titleMaxLines?: number;
     artistSize?: number;
     metaSize?: number;
     titleVariant?: string;
@@ -395,6 +399,25 @@ export function TypographyPanel({
             onPatch({ titleTracking: v === null ? null : Math.round(v * 1000) / 1000 })
           }
         />
+        <div>
+          <p className="mb-1.5 px-1 text-[11px] uppercase tracking-wide text-slate-500">
+            Max lines
+          </p>
+          <Pills
+            value={String(titleMaxLines)}
+            cols={3}
+            onChange={(v) => onPatch({ titleMaxLines: Number(v) })}
+            options={[
+              { value: "1", label: "1 · …" },
+              { value: "2", label: "2" },
+              { value: "3", label: "3" },
+            ]}
+          />
+          <p className="mt-1.5 px-1 text-[11px] leading-relaxed text-slate-500">
+            A longer title is cut at its last line with an ellipsis. Set 1 for a single line.
+            The artist line is always one.
+          </p>
+        </div>
       </Section>
 
       <Section

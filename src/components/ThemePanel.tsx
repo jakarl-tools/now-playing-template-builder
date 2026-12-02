@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   type BuilderState,
+  type CardWidthMode,
   type CornerStyle,
   type SpectrumStyle,
 } from "../data/presets";
@@ -242,6 +243,46 @@ export function StyleControls({
         hint="Fills, borders, shadows and corners"
         summary={activeBackgrounds.length ? activeBackgrounds.join(", ") : "All backgrounds off"}
       >
+        <div className="space-y-3 pb-3">
+          <div>
+            <p className="mb-1.5 px-1 text-[11px] uppercase tracking-wide text-slate-500">
+              Card width
+            </p>
+            <Pills<CardWidthMode>
+              value={state.cardWidthMode ?? "auto"}
+              cols={3}
+              onChange={(cardWidthMode) => onPatch({ cardWidthMode })}
+              options={[
+                { value: "auto", label: "Auto" },
+                { value: "max", label: "Max" },
+                { value: "fixed", label: "Fixed" },
+              ]}
+            />
+          </div>
+          {state.cardWidthMode !== "auto" && (
+            <div className="flex items-center justify-between gap-3 px-1">
+              <span className="text-[13px] text-slate-400">
+                {state.cardWidthMode === "max" ? "Maximum" : "Width"}
+              </span>
+              <Slider
+                min={240}
+                max={1200}
+                step={10}
+                value={state.cardWidth}
+                suffix="px"
+                label="Card width"
+                onChange={(cardWidth) => onPatch({ cardWidth })}
+              />
+            </div>
+          )}
+          <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+            {state.cardWidthMode === "fixed"
+              ? "Always this wide, so the card keeps the same footprint on every track. Text wraps inside it."
+              : state.cardWidthMode === "max"
+                ? "Hugs the longest line but never grows past this width, so a long title wraps instead of widening the card."
+                : "Hugs the longest line, up to the frame edge. A long title widens the card first, then wraps."}
+          </p>
+        </div>
         <div className="divide-y divide-white/10">
           <BackgroundBlock
             title="Full card"

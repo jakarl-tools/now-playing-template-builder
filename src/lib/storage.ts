@@ -33,6 +33,7 @@ const ENUMS: Record<string, readonly string[]> = {
   artAlignX: ["left", "center", "right"],
   artworkShape: ["square", "rounded", "circle"],
   cardCorner: ["rounded", "square"],
+  cardWidthMode: ["auto", "max", "fixed"],
   titleBgCorner: ["rounded", "square"],
   artistBgCorner: ["rounded", "square"],
   artStyle: ["sleeve", "vinyl"],
