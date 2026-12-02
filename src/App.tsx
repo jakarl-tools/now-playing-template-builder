@@ -1,13 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { EXAMPLES } from "./data/examples";
-import { defaultState, type BuilderState } from "./data/presets";
+import { defaultState, type BuilderState, type OverlayTheme } from "./data/presets";
 import { StyleControls } from "./components/ThemePanel";
 import { TypographyPanel } from "./components/TypographyPanel";
 import { ContentPanel } from "./components/ContentPanel";
 import { PreviewPanel } from "./components/PreviewPanel";
 import { ReferencePanel } from "./components/ReferencePanel";
 import { TemplatesPanel } from "./components/TemplatesPanel";
-import { ThemesPanel } from "./components/ThemesPanel";
+import { TapePanel } from "./components/TapePanel";
+import { CyberPanel } from "./components/CyberPanel";
+import { AnimationPanel } from "./components/AnimationPanel";
 import {
   clearDraft,
   coerceState,
@@ -21,7 +23,7 @@ import {
   storageAvailable,
   type SavedTemplate,
 } from "./lib/storage";
-import { SectionGroup } from "./components/ui";
+import { SectionGroup, TabBar } from "./components/ui";
 
 function Logo() {
   return (
@@ -40,7 +42,15 @@ function Logo() {
   );
 }
 
-type Tab = "content" | "themes" | "design" | "typography" | "templates" | "reference";
+type Tab =
+  | "content"
+  | "design"
+  | "typography"
+  | "tape"
+  | "cyber"
+  | "animation"
+  | "templates"
+  | "reference";
 
 const STORAGE_BLOCKED = "This browser blocked local saving — export before you close the tab.";
 
@@ -49,16 +59,26 @@ const NAV: {
   label: string;
   /** Narrow-screen label, where the rail is a strip of icon + word. */
   short: string;
-  icon: "palette" | "type" | "list" | "book" | "grid" | "tape";
+  icon: "palette" | "type" | "list" | "book" | "grid" | "tape" | "motion" | "bolt";
 
-  /** Card-only panel: hidden while a specialised theme owns the overlay. */
+  /** Card-only panel: listed but disabled while a specialised theme owns the overlay. */
   cardOnly?: boolean;
+  /** Panel that only exists while the cassette theme is active. */
+  cassetteOnly?: boolean;
+  /** Panel that only exists while the cyber theme is active. */
+  cyberOnly?: boolean;
+  /** Draw a rule above this item, to start a new group. */
+  dividerBefore?: boolean;
 }[] = [
-  { id: "themes", label: "Themes", short: "Theme", icon: "tape" },
-  { id: "templates", label: "Templates", short: "Saved", icon: "grid" },
+  // A theme's own panel leads, so its settings read as belonging to the theme
+  // picked above, not as another card panel.
+  { id: "cyber", label: "Cyber", short: "Cyber", icon: "bolt", cyberOnly: true },
+  { id: "tape", label: "Tape", short: "Tape", icon: "tape", cassetteOnly: true },
   { id: "content", label: "Card content", short: "Card", icon: "list", cardOnly: true },
   { id: "design", label: "Appearance", short: "Look", icon: "palette", cardOnly: true },
   { id: "typography", label: "Typography", short: "Type", icon: "type", cardOnly: true },
+  { id: "animation", label: "Animations", short: "Motion", icon: "motion" },
+  { id: "templates", label: "Templates", short: "Saved", icon: "grid", dividerBefore: true },
   { id: "reference", label: "Binder & install", short: "Binder", icon: "book" },
 ];
 
@@ -107,6 +127,16 @@ function Icon({ name }: { name: (typeof NAV)[number]["icon"] }) {
         <path d="M7 17h10" />
       </>
     ),
+    motion: (
+      <>
+        <path d="M3 12h3l2.5-6 3.5 12 2.5-6H21" />
+      </>
+    ),
+    bolt: (
+      <>
+        <path d="M13 2 4.5 13.5H11l-1 8.5 9-12h-6.5z" />
+      </>
+    ),
   };
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -122,9 +152,14 @@ export default function App() {
   // The working design is restored from this browser, so a reload or a crash
   // never costs a finished theme. Validation lives in lib/storage.ts.
   const [state, setState] = useState<BuilderState>(() => loadDraft() ?? defaultState);
-  // A specialised theme draws the whole overlay itself, so the card-only panels
-  // are hidden rather than left describing something that is not rendered.
-  const nav = state.overlayTheme === "classic" ? NAV : NAV.filter((item) => !item.cardOnly);
+  const cassette = state.overlayTheme === "cassette";
+  const cyber = state.overlayTheme === "cyber";
+  // Cassette draws the whole overlay itself, so the card panels stay listed but
+  // disabled. Cyber lays the same artwork and text out in a neon frame, so it keeps
+  // them and adds a panel of its own for the frame.
+  const nav = NAV.filter(
+    (item) => !(item.cassetteOnly && !cassette) && !(item.cyberOnly && !cyber)
+  );
   const [templates, setTemplates] = useState<(SavedTemplate | undefined)[]>(() => loadTemplates());
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const canStore = storageAvailable();
@@ -144,10 +179,20 @@ export default function App() {
 
   const patch = (p: Partial<BuilderState>) => setState((s) => ({ ...s, ...p }));
 
-  // Leaving a hidden panel selected would show an empty rail.
+  // The overlay theme decides which panels exist, so it is picked above them.
+  const chooseTheme = (overlayTheme: OverlayTheme) =>
+    setState((s) => ({
+      ...s,
+      overlayTheme,
+      // The running time is part of the cassette, so bring it in with it.
+      shownFields: overlayTheme === "cassette" ? { ...s.shownFields, length: true } : s.shownFields,
+    }));
+
+  // Switching theme must not leave a hidden or disabled panel selected.
   useEffect(() => {
-    if (!nav.some((item) => item.id === active)) setActive("themes");
-  }, [active, nav]);
+    const current = nav.find((item) => item.id === active);
+    if (!current || (cassette && current.cardOnly)) setActive(cassette ? "tape" : "content");
+  }, [active, cassette, nav]);
 
   // A template or an example is copied in through the same validator, so a
   // stale saved payload can never reach the panels.
@@ -215,10 +260,20 @@ export default function App() {
       fieldOrder: Array.from(new Set([...ordered, ...s.fieldOrder])),
     }));
 
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  // Reset replaces the autosaved draft with no undo, so it asks once first.
   const reset = () => {
     setState(defaultState);
     clearDraft();
+    setConfirmReset(false);
   };
+
+  useEffect(() => {
+    if (!confirmReset) return;
+    const id = window.setTimeout(() => setConfirmReset(false), 6000);
+    return () => window.clearTimeout(id);
+  }, [confirmReset]);
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#0a0c11] text-slate-200">
@@ -226,47 +281,101 @@ export default function App() {
       <header className="flex min-h-16 shrink-0 items-center gap-3 border-b border-white/10 bg-[#0d1017] px-4 py-2">
         <Logo />
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={reset}
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-[12px] text-slate-300 transition hover:bg-white/10"
-          >
-            Reset
-          </button>
+          {confirmReset ? (
+            <>
+              <span className="hidden text-[12px] text-slate-400 sm:inline">Reset the draft?</span>
+              <button
+                type="button"
+                onClick={reset}
+                className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-[12px] text-amber-100 transition hover:bg-amber-400/20"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="rounded-lg border border-white/10 px-3 py-1.5 text-[12px] text-slate-300 transition hover:bg-white/10"
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="rounded-lg border border-white/10 px-3 py-1.5 text-[12px] text-slate-300 transition hover:bg-white/10"
+            >
+              Reset
+            </button>
+          )}
         </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* side rail + controls */}
         <aside className="flex max-h-[55dvh] min-h-0 w-full shrink-0 flex-col border-r border-white/10 bg-[#0d1017] lg:max-h-none lg:w-[360px] lg:basis-[360px]">
+          <div className="shrink-0 border-b border-white/10 px-2 py-2">
+            <div role="group" aria-label="Overlay theme">
+              <TabBar<OverlayTheme>
+                value={state.overlayTheme}
+                onChange={chooseTheme}
+                options={[
+                  { value: "classic", label: "Classic card" },
+                  { value: "cassette", label: "Cassette" },
+                  { value: "cyber", label: "Cyber" },
+                ]}
+              />
+            </div>
+            {cassette && (
+              <p className="mt-1.5 px-1 text-[10px] leading-relaxed text-slate-500">
+                Cassette writes the whole overlay, so the card panels are listed but inactive.
+              </p>
+            )}
+          </div>
           <nav
             aria-label="Builder settings"
             className="grid shrink-0 gap-1 border-b border-white/10 p-2 lg:flex lg:flex-col"
             style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
           >
-            {nav.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => setActive(n.id)}
-                aria-label={n.label}
-                aria-current={active === n.id ? "page" : undefined}
-                className={
-                  "flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-[12px] font-medium transition lg:justify-start lg:px-3 " +
-                  (active === n.id
-                    ? "bg-white/10 text-white"
-                    : "text-slate-400 hover:bg-white/5 hover:text-slate-200")
-                }
-              >
-                <span className={active === n.id ? "text-violet-300" : "text-slate-500"}>
-                  <Icon name={n.icon} />
-                </span>
-                <span className="hidden lg:inline">{n.label}</span>
-                <span className="min-w-0 truncate text-center text-[10px] uppercase tracking-wide lg:hidden">
-                  {n.short}
-                </span>
-              </button>
-            ))}
+            {nav.map((n) => {
+              const off = cassette && n.cardOnly;
+              return (
+                <Fragment key={n.id}>
+                  {n.dividerBefore && (
+                    <div aria-hidden="true" className="mx-1 my-1.5 border-t border-white/10" />
+                  )}
+                <button
+                  key={n.id}
+                  type="button"
+                  disabled={off}
+                  title={off ? "Classic card only - the cassette replaces the card" : undefined}
+                  onClick={() => setActive(n.id)}
+                  aria-label={n.label}
+                  aria-current={active === n.id ? "page" : undefined}
+                  className={
+                    "flex items-center justify-center gap-2 rounded-lg px-2 py-2 text-[12px] font-medium transition lg:justify-start lg:px-3 " +
+                    (off
+                      ? "cursor-not-allowed text-slate-600"
+                      : active === n.id
+                        ? "bg-white/10 text-white"
+                        : "text-slate-400 hover:bg-white/5 hover:text-slate-200")
+                  }
+                >
+                  <span
+                    className={
+                      off ? "text-slate-700" : active === n.id ? "text-violet-300" : "text-slate-500"
+                    }
+                  >
+                    <Icon name={n.icon} />
+                  </span>
+                  <span className="hidden lg:inline">{n.label}</span>
+                  <span className="min-w-0 truncate text-center text-[10px] uppercase tracking-wide lg:hidden">
+                    {n.short}
+                  </span>
+                </button>
+                </Fragment>
+              );
+            })}
           </nav>
 
           <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4">
@@ -275,7 +384,7 @@ export default function App() {
               label={nav.find((tab) => tab.id === active)?.label ?? "Settings"}
             >
               {active === "design" && (
-                <StyleControls state={state} onPatch={patch} />
+                <StyleControls state={state} onPatch={patch} hideBackgrounds={cyber} />
               )}
               {active === "typography" && (
                 <TypographyPanel
@@ -319,8 +428,16 @@ export default function App() {
                   onChangePrevious={(v) => patch({ showPrevious: v })}
                 />
               )}
-              {active === "themes" && (
-                <ThemesPanel state={state} onPatch={patch} onChangeShown={setShown} />
+              {active === "tape" && (
+                <TapePanel state={state} onPatch={patch} onChangeShown={setShown} />
+              )}
+              {active === "cyber" && <CyberPanel state={state} onPatch={patch} />}
+              {active === "animation" && (
+                <AnimationPanel
+                  value={state.animation}
+                  onChange={(animation) => patch({ animation })}
+                  singleUnit={cassette}
+                />
               )}
               {active === "templates" && (
                 <TemplatesPanel

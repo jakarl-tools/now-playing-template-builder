@@ -8,7 +8,7 @@ import {
 } from "../lib/makeTemplate";
 import { copyText } from "../utils/clipboard";
 import type { BuilderState } from "../data/presets";
-import { IconBtn } from "./ui";
+import { IconBtn, TabBar } from "./ui";
 
 type View = "preview" | "source";
 type Notice = { kind: "ok" | "warn" | "err"; text: string } | null;
@@ -231,15 +231,16 @@ export const PreviewPanel = memo(function PreviewPanel({
     <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-white/10 bg-[#0d1017] px-3 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <button
-            type="button"
-            className="preview-view-button"
-            aria-pressed={view === "preview"}
-            aria-controls={`${panelId}-preview`}
-            onClick={() => setView("preview")}
-          >
-            Live Preview
-          </button>
+          <div className="w-[238px] max-w-full" role="group" aria-label="Preview view">
+            <TabBar<View>
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "preview", label: "Live preview" },
+                { value: "source", label: "HTML Source" },
+              ]}
+            />
+          </div>
           <span className="h-4 w-px shrink-0 bg-white/10" aria-hidden="true" />
           <div className="flex items-center gap-1.5" role="group" aria-label="Animation preview controls">
             <button type="button" className="preview-motion-button" disabled={motionStatus === "loading"}
@@ -272,20 +273,7 @@ export const PreviewPanel = memo(function PreviewPanel({
           ))}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5" role="group" aria-label="HTML source and export">
-          <button
-            type="button"
-            className="preview-view-button"
-            aria-pressed={view === "source"}
-            aria-controls={`${panelId}-source`}
-            onClick={() => setView("source")}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
-            </svg>
-            HTML Source
-          </button>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5" role="group" aria-label="Export">
           <IconBtn
             onClick={copy}
             title="Copy template HTML"

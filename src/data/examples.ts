@@ -4,9 +4,9 @@ import { CHIP_FIELDS, defaultState, type BuilderState } from "./presets";
 import { DEFAULT_SURFACE_EFFECTS } from "./surfaces";
 
 /**
- * Three finished themes shipped with the builder. They are compiled-in
- * constants: the deployed page can copy one into the working design, but it can
- * never save over them, so every visitor always sees the same three examples.
+ * The finished themes shipped with the builder. They are compiled-in constants:
+ * the deployed page can copy one into the working design, but it can never save
+ * over them, so every visitor always sees the same examples.
  * Loading one is an ordinary state change — tweak it, then export your own HTML.
  */
 
@@ -216,10 +216,48 @@ const sunset: BuilderState = {
   fieldOrder: ["title", "artist", "label", "bpm", "key", "rating", "remix", "length", "comment"],
 };
 
+/* A tall starting point: artwork above centred text, no bar or spectrum, so
+   the composition reads as a poster rather than a strip. Its settings are a
+   placeholder until the design is filled in. */
+const portrait: BuilderState = {
+  ...defaultState,
+  showCardBackground: true,
+  cardColor: "#0d0d12",
+  cardOpacity: 86,
+  cardPadding: 22,
+  cardCorner: "rounded",
+  showArtwork: true,
+  artPosition: "top",
+  artAlignX: "center",
+  artworkScale: 0.9,
+  artworkShape: "rounded",
+  artworkCorner: 8,
+  artStyle: "sleeve",
+  align: "center",
+  titleVariant: "regular",
+  titleWeight: 800,
+  titleSize: 36,
+  artistVariant: "uppercase",
+  artistWeight: 600,
+  artistSize: 19,
+  artistTracking: 0.14,
+  metaSize: 14,
+  showBar: false,
+  showSpectrum: false,
+  shownFields: fieldMap(["title", "artist", "label", "bpm", "key"]),
+  chipFields: chipMap(["bpm", "key"]),
+  fieldOrder: ORDER,
+  animation: {
+    entrance: phase("fade", "bottom", 520),
+    exit: phase("fade", "bottom", 260),
+    exitMode: "reverse",
+    animateTrackChanges: true,
+  },
+};
+
 export interface ExampleTemplate {
   id: string;
   name: string;
-  tagline: string;
   state: BuilderState;
 }
 
@@ -227,19 +265,21 @@ export const EXAMPLES: ExampleTemplate[] = [
   {
     id: "afterhours",
     name: "Afterhours",
-    tagline: "Vinyl sleeve, hot pink, pulsing card, centred spectrum",
     state: afterhours,
   },
   {
     id: "warehouse",
     name: "Warehouse Mono",
-    tagline: "Square cover, acid accent, mono type, NOW PLAYING above the card",
     state: warehouse,
   },
   {
     id: "sunset",
     name: "Sunset Radio",
-    tagline: "Centred serif, circular artwork, combined title line, warm palette",
     state: sunset,
+  },
+  {
+    id: "portrait",
+    name: "Portrait",
+    state: portrait,
   },
 ];

@@ -43,7 +43,8 @@ const ENUMS: Record<string, readonly string[]> = {
   livePlacement: ["nested", "above"],
   spectrumStyle: ["bottom", "center"],
   cardPulseDirection: ["cw", "ccw"],
-  overlayTheme: ["classic", "cassette"],
+  overlayTheme: ["classic", "cassette", "cyber"],
+  cyberCorner: ["notch", "square"],
   cassetteLengthSide: ["left", "right"],
   cassetteArt: ["tape-1", "tape-2", "tape-3", "tape-4", "tape-5"],
 

@@ -50,6 +50,73 @@ const CASSETTE_FONT_IMPORT =
 export function isCassette(state: BuilderState): boolean {
   return state.overlayTheme === "cassette";
 }
+/** True when the cyber frame has replaced the classic card composition. */
+export function isCyber(state: BuilderState): boolean {
+  return state.overlayTheme === "cyber";
+}
+
+/** Orbitron is the cyber frame's face: a techno display, not the overlay font. */
+const CYBER_FONT_IMPORT =
+  "@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&display=swap');";
+
+/** The footer line is free text, so it must never break out of the document. */
+function escHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/**
+ * The cyber theme: the same artwork, title, artist and chips as the card, held
+ * in a neon frame with a NOW PLAYING header and a tagline. Layout, type and
+ * colours stay the card's own settings, so art side, sizes and justification
+ * work exactly as they do there; only the frame is cyber's own.
+ */
+function cyberBody(state: BuilderState): string {
+  const pos = state.artPosition;
+  const alignClass =
+    state.align === "center" ? " align-center" : state.align === "right" ? " align-right" : "";
+  const vecClass = state.align === "center" ? " ctr" : state.align === "right" ? " end" : "";
+
+  const textBlock = `<div class="np-txt${alignClass}${state.showSpectrum ? " has-spectrum" : ""}">${orderedBlocks(
+    state
+  )}${spectrumBlock(state)}</div>`;
+  const art = state.showArtwork
+    ? coverBlock(state, "dock--" + pos.charAt(0), pos.charAt(0), pos === "right" ? "l" : "r")
+    : "";
+  const dir =
+    pos === "right" ? "row-reverse" : pos === "top" ? "column" : pos === "bottom" ? "column-reverse" : "row";
+
+  const header = state.cyberHeader
+    ? `<div class="np-cyber-head" aria-hidden="true">
+      <span class="np-cyber-play"></span>
+      <span class="np-cyber-now">Now Playing</span>
+      <span class="np-cyber-rule"></span>
+      <span class="np-cyber-mark"><i></i><i></i><i></i></span>
+    </div>`
+    : "";
+  const footer = state.cyberFooter.trim()
+    ? `<div class="np-cyber-foot" aria-hidden="true">${escHtml(state.cyberFooter.trim())}</div>`
+    : "";
+  const scan = state.cyberScanlines ? '<span class="np-cyber-scan" aria-hidden="true"></span>' : "";
+  const sweep = '<span class="np-cyber-sweep" aria-hidden="true"></span>';
+  const chevrons = state.cyberChevrons
+    ? '<span class="np-cyber-chevrons" aria-hidden="true"><i></i><i></i><i></i></span>'
+    : "";
+  return `<div class="np-vec${vecClass} is-hidden" id="np-root">
+  <div class="np-cyber-glow">
+    <div class="np-cyber-motion" id="np-composition" data-np-motion-backdrop>
+      <div class="np-cyber" style="--np-cyber-dir:${dir}">
+        ${sweep}${scan}${chevrons}${header}
+        <div class="np-cyber-core">${art}${textBlock}</div>
+        ${footer}
+      </div>
+    </div>
+  </div>
+</div>`;
+}
 
 export type CssVars = Record<string, string>;
 
@@ -147,6 +214,12 @@ export function resolveCssVars(state: BuilderState): CssVars {
       ? {
           "--np-cass-ink": state.cassetteInk,
           "--np-cass-scale": String(Math.min(1, Math.max(0.1, state.cassetteScale || 0.92))),
+        }
+      : {}),
+    ...(isCyber(state)
+      ? {
+          "--np-cyber-glow": String(Math.max(0, Math.min(3, state.cyberGlow))),
+          "--np-cyber-scale": String(Math.min(1, Math.max(0.5, state.cyberScale || 1))),
         }
       : {}),
   };
@@ -454,6 +527,7 @@ function cassetteBody(state: BuilderState): string {
 
 export function bodyHtml(state: BuilderState): string {
   if (isCassette(state)) return cassetteBody(state);
+  if (isCyber(state)) return cyberBody(state);
   const pos = state.artPosition;
   const showArt = state.showArtwork;
 
@@ -1158,7 +1232,10 @@ npSyncPrevious();
 /* -------------------------------- document ------------------------------- */
 
 export function cssText(state?: BuilderState): string {
-  return state && isCassette(state) ? `${ART}\n${cassetteCss(state)}` : ART;
+  if (!state) return ART;
+  if (isCassette(state)) return `${ART}\n${cassetteCss(state)}`;
+  if (isCyber(state)) return `${ART}\n${cyberCss(state)}`;
+  return ART;
 }
 
 export interface TemplateParts {
@@ -1199,7 +1276,11 @@ export function templateParts(
 ): TemplateParts {
   return {
     // Gochi Hand is the cassette label's face; the overlay font is untouched.
-    importBlock: [isCassette(state) ? CASSETTE_FONT_IMPORT : "", fontImportFor(state)]
+    importBlock: [
+      isCassette(state) ? CASSETTE_FONT_IMPORT : "",
+      isCyber(state) ? CYBER_FONT_IMPORT : "",
+      fontImportFor(state),
+    ]
       .filter(Boolean)
       .join("\n"),
     vars: resolveCssVars(state),
@@ -1471,6 +1552,102 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
 /* A blank tape fills the overlay and the track is written on its label. The
    label box is a percentage of the artwork, so the handwriting tracks the tape
    at every size. Sizes are container units, so they follow --np-cass-scale. */
+
+/**
+ * The cyber frame. Three boxes, and the split matters: the bloom is a filter on
+ * the outer box, the motion runtime only ever touches the middle one, and the
+ * notched shell is clipped on the inner one — a filter and a clip-path on the
+ * same element would clip the glow away, and a clip-path on the motion node
+ * would be reset to `none` while the deck animates, squaring the corners.
+ */
+function cyberCss(state: BuilderState): string {
+  const cut = state.cyberCorner === "square" ? "0px" : "26px";
+  return `
+.np-cyber-glow{display:flex;transform:scale(var(--np-cyber-scale,1));
+  transform-origin:left center;
+  filter:drop-shadow(0 0 calc(1px + var(--np-cyber-glow,2) * 9px)
+      color-mix(in srgb,var(--np-accent) 62%,transparent))
+    drop-shadow(0 0 calc(1px + var(--np-cyber-glow,2) * 2px)
+      color-mix(in srgb,var(--np-text) 32%,transparent))}
+/* Scaling the bloom wrapper keeps the frame's own relay out of it: the motion
+   runtime owns the node in between and would overwrite a transform there. */
+.np-vec.ctr .np-cyber-glow{transform-origin:center}
+.np-vec.end .np-cyber-glow{transform-origin:right center}
+.np-cyber-motion{position:relative;display:flex}
+.np-cyber{--np-cyber-cut:${cut};
+  --np-cyber-shape:polygon(var(--np-cyber-cut) 0,100% 0,
+    100% calc(100% - var(--np-cyber-cut)),calc(100% - var(--np-cyber-cut)) 100%,
+    0 100%,0 var(--np-cyber-cut));
+  position:relative;display:flex;flex-direction:column;gap:18px;
+  width:fit-content;min-width:520px;max-width:96vw;
+  padding:18px 22px 16px;
+  background:linear-gradient(100deg,var(--np-text) 0%,var(--np-accent) 48%,var(--np-muted) 100%);
+  clip-path:var(--np-cyber-shape)}
+.np-cyber::before{content:"";position:absolute;inset:3px;z-index:0;
+  background:linear-gradient(158deg,#070b16 0%,#05070d 58%,#0a0614 100%);
+  clip-path:var(--np-cyber-shape)}
+.np-cyber-head,.np-cyber-core,.np-cyber-foot{position:relative;z-index:1}
+.np-cyber-head{display:flex;align-items:center;gap:14px;font-family:'Orbitron',var(--np-font);
+  font-size:11px;font-weight:700;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--np-text);
+  text-shadow:0 0 calc(4px + var(--np-cyber-glow,2) * 5px)
+    color-mix(in srgb,var(--np-text) 62%,transparent)}
+.np-cyber-play{flex:none;width:0;height:0;border-left:10px solid var(--np-text);
+  border-top:6px solid transparent;border-bottom:6px solid transparent}
+.np-cyber-now{white-space:nowrap}
+.np-cyber-rule{flex:1;height:1px;background:linear-gradient(90deg,
+  color-mix(in srgb,var(--np-text) 58%,transparent),transparent)}
+.np-cyber-mark{display:flex;flex:none;gap:4px}
+.np-cyber-mark i{width:5px;height:15px;background:var(--np-muted);transform:skewX(-22deg);
+  box-shadow:0 0 calc(3px + var(--np-cyber-glow,2) * 4px) var(--np-muted)}
+.np-cyber-core{display:flex;flex-direction:var(--np-cyber-dir,row);align-items:center;gap:22px}
+.np-cyber .np-txt{gap:10px;min-width:0}
+.np-cyber .np-art{padding:6px;border:2px solid var(--np-muted);border-radius:12px;
+  background:rgba(4,7,14,.75);
+  box-shadow:0 0 calc(6px + var(--np-cyber-glow,2) * 5px)
+      color-mix(in srgb,var(--np-muted) 42%,transparent),
+    inset 0 0 22px rgba(0,0,0,.55)}
+.np-cyber .np-art img{border-radius:8px}
+.np-cyber .np-title{font-family:'Orbitron',var(--np-font);color:var(--np-text);
+  line-height:1.05;letter-spacing:.005em;
+  text-shadow:0 0 calc(6px + var(--np-cyber-glow,2) * 7px)
+    color-mix(in srgb,var(--np-text) 58%,transparent)}
+.np-cyber .np-artist-row h2{font-family:'Orbitron',var(--np-font);color:var(--np-muted);
+  text-shadow:0 0 calc(4px + var(--np-cyber-glow,2) * 5px)
+    color-mix(in srgb,var(--np-muted) 60%,transparent)}
+.np-cyber .np-mark{display:none}
+.np-cyber .np-m{color:color-mix(in srgb,var(--np-text) 74%,transparent)}
+.np-cyber .np-m .np-on{color:var(--np-muted)}
+.np-cyber .np-chip{background:transparent;border:1px solid color-mix(in srgb,var(--np-muted) 58%,transparent);
+  color:var(--np-text);border-radius:5px}
+.np-cyber .np-spectrum{gap:2px}
+.np-cyber .np-spectrum-bar{border-radius:1px}
+/* Background life: a soft band sweeping down the panel, a drifting scanline
+   texture and chevrons that breathe. All of it sits behind the artwork. */
+.np-cyber-sweep{position:absolute;inset:3px;z-index:0;pointer-events:none}
+.np-cyber-sweep::after{content:"";position:absolute;left:-10%;width:120%;height:36%;
+  background:linear-gradient(180deg,transparent,rgba(122,232,255,.15),transparent);
+  animation:np-cyber-sweep 6.8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes np-cyber-sweep{0%{transform:translateY(-70%)}100%{transform:translateY(280%)}}
+.np-cyber-scan{position:absolute;inset:3px;z-index:0;pointer-events:none;
+  background:repeating-linear-gradient(180deg,rgba(150,225,255,.10) 0 1px,transparent 1px 4px);
+  animation:np-cyber-scan 9s linear infinite}
+@keyframes np-cyber-scan{to{background-position:0 4px}}
+.np-cyber-chevrons{position:absolute;z-index:0;right:5%;top:50%;
+  display:flex;gap:12px;opacity:.15;
+  animation:np-cyber-chevrons 9s ease-in-out infinite}
+.np-cyber-chevrons i{width:30px;height:132px;background:var(--np-text);
+  clip-path:polygon(0 0,42% 0,100% 50%,42% 100%,0 100%,58% 50%)}
+@keyframes np-cyber-chevrons{0%,100%{transform:translate(0,-50%);opacity:.15}
+  50%{transform:translate(-10px,-50%);opacity:.24}}
+.np-cyber-foot{display:flex;justify-content:flex-end;font-family:'Orbitron',var(--np-font);
+  font-size:9px;letter-spacing:.46em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--np-text) 52%,transparent)}
+@media (prefers-reduced-motion:reduce){
+  .np-cyber-sweep::after,.np-cyber-scan,.np-cyber-chevrons{animation:none}
+}
+`;
+}
 
 function cassetteCss(state: BuilderState): string {
   const { mask, geometry, hubL, hubR } = cassetteArt(state);

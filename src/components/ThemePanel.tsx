@@ -6,7 +6,6 @@ import {
 } from "../data/presets";
 import { resolveSurfaceEffects, type SurfaceEffects } from "../data/surfaces";
 import { Section, Pills, Slider, Switch } from "./ui";
-import { AnimationPanel } from "./AnimationPanel";
 import { LayoutPanel } from "./LayoutPanel";
 
 /** Appearance controls for one independently styled background surface. */
@@ -187,9 +186,12 @@ function ColorField({
 export function StyleControls({
   state,
   onPatch,
+  hideBackgrounds = false,
 }: {
   state: BuilderState;
   onPatch: (patch: Partial<BuilderState>) => void;
+  /** The cyber frame draws its own shell, so the card plate section is hidden. */
+  hideBackgrounds?: boolean;
 }) {
   const activeBackgrounds = [
     state.showCardBackground && "Full card",
@@ -208,8 +210,7 @@ export function StyleControls({
         </div>
       </Section>
 
-      <AnimationPanel value={state.animation} onChange={(animation) => onPatch({ animation })} />
-
+      {!hideBackgrounds && (
       <Section
         title="Backgrounds"
         hint="Fills, borders, shadows and corners"
@@ -303,6 +304,7 @@ export function StyleControls({
           />
         </div>
       </Section>
+      )}
 
       <LayoutPanel state={state} onPatch={onPatch} />
       <Section

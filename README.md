@@ -35,33 +35,39 @@ npm run dev        # http://127.0.0.1:5173
 
 ## Using the builder
 
-1. **Themes** — the overlay layout. **Classic card** is the artwork-and-text composition that
-   every other section describes; **Cassette** replaces it with a blank tape whose label is
-   written in Gochi Hand: the artist and title take the top and bottom lines (in either
-   order), the running time shares the bottom line at whichever end you pick, and a long
-   artist or title shrinks to stay on the label rather than running off it. The tape's size
-   (10–100%) and pen colour are yours to set, and an optional torn **Now Playing sticker**
-   can be stuck over the label's top-left corner, lettered in that same pen colour. While a theme is active its own options
-   replace the card's, so the card-only panels are hidden.
-2. **Appearance** — four colours, entrance/exit animations, the full-card / title / artist
-   plates (fill, transparency, corners, border, drop shadow, optional border pulse), layout
-   (artwork position, shape, sleeve or vinyl, divider, text justification) and the decorative
-   spectrum wave.
-3. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
-   the title, artist and detail text.
-4. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
+1. **Theme** — the switcher pinned at the top of the rail picks the composition, because it
+   decides which panels exist. **Classic card** is the artwork-and-text stack the other panels
+   describe; **Cassette** replaces it with a blank tape whose label is written in Gochi Hand:
+   the artist and title take the top and bottom lines (in either order), the running time
+   shares the bottom line at whichever end you pick, and a long artist or title shrinks to stay
+   on the label rather than running off it. Its own **Tape** panel leads the rail, straight under
+   the theme switcher. It sets the artwork, the label
+   lines and order, the running time side, the tape's size (10–100%), the pen colour and the
+   optional torn **Now Playing sticker**, lettered in that same pen colour. The card panels
+   stay listed but disabled while the cassette is active. **Cyber** lays the same artwork,
+   title, artist and chips out in a neon frame: the card's Layout, Typography, Card content
+   and Colours panels drive it (art side, sizes, justification, the neon palette), while its
+   own **Cyber** panel sets the overall scale, the frame's corners, glow, scanlines,
+   chevrons, the NOW PLAYING header and the footer tagline.
+2. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
    and pick how the rating renders (numeric or five stars).
-5. **Live Preview** — `Backdrop` switches the canvas behind the overlay between dark, white and
+3. **Appearance** — four colours, the full-card / title / artist plates (fill, transparency,
+   corners, border, drop shadow, optional border pulse), layout (artwork position, shape,
+   sleeve or vinyl, divider, text justification) and the decorative spectrum wave.
+4. **Animations** — entrance and exit effect, direction, duration, staging and the track-change
+   transition, whether the overlay is the card or the tape.
+5. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
+   the title, artist and detail text.
+6. **Templates** — four read-only examples and three slots saved in this browser, at the bottom
+   of the rail below a rule, with the install notes. Each example is one compact row: **Use** loads it, and a
+   local build (`npm run dev`, `npm run preview`, a `file://` copy) adds **Save** and **Reset**
+   so you can author the examples on your own machine.
+7. **Live Preview** — `Backdrop` switches the canvas behind the overlay between dark, white and
    a transparency checker (view-only: the export stays transparent for OBS). `Show`, `Hide` and
    `Replay Cycle` call the same `onShow` / `onHide` /
    track-change path Now Playing uses. `HTML Source` shows the exact bytes you export; the copy
    and download buttons both produce `custom_html_template.html`.
 
-6. **Templates** — save up to three designs in this browser, or start from one of the three
-   examples. Loading copies a design into the editor; on the deployed page the examples are
-   read-only. While the builder is served locally (`npm run dev`, `npm run preview`, a
-   `file://` copy), each example also gets **Update with current design** and **Reset to
-   shipped**, so you can author the examples on your own machine.
 
 ## Installing the theme
 
@@ -99,7 +105,7 @@ src/
   data/placeholders.ts    Now Playing track fields and their samples
   data/animations.ts      entrance/exit settings, reverse-exit resolution
   data/surfaces.ts        background plate effects with defaults
-  data/examples.ts        the three read-only example themes
+  data/examples.ts        the four read-only example themes
   lib/makeTemplate.ts     the generator: CSS vars, markup, runtime, document
   lib/overlayMotion.js    entrance/exit runtime, inlined into the export
   assets/example-artwork.webp  cover shown in the builder's own preview (inlined at build time)

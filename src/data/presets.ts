@@ -104,7 +104,10 @@ export type TextAlign = "left" | "center" | "right";
 export type FontMode = "preset" | "google" | "custom";
 
 /** The whole-overlay composition: the classic card, or a specialised theme. */
-export type OverlayTheme = "classic" | "cassette";
+export type OverlayTheme = "classic" | "cassette" | "cyber";
+
+/** Cyber frame corners: a cut notch on two corners, or square. */
+export type CyberCorner = "notch" | "square";
 
 /** Which end of the cassette label's bottom line carries the running time. */
 export type CassetteLengthSide = "left" | "right";
@@ -255,6 +258,22 @@ export interface BuilderState {
   /** Stick a torn "NOW PLAYING" paper strip over the label's top-left corner. */
   cassetteSticker: boolean;
 
+  /* --------------------------- cyber theme ---------------------------- */
+  /** Neon bloom around the frame and the type, 0 = flat, 3 = loud. */
+  cyberGlow: number;
+  /** Cut the frame's top-left and bottom-right corners. */
+  cyberCorner: CyberCorner;
+  /** Faint horizontal scanlines over the panel. */
+  cyberScanlines: boolean;
+  /** The three chevrons behind the title. */
+  cyberChevrons: boolean;
+  /** Overall size, as a fraction of the frame's natural width. */
+  cyberScale: number;
+  /** The play mark + NOW PLAYING row across the top of the frame. */
+  cyberHeader: boolean;
+  /** Small tagline along the bottom right; empty hides it. */
+  cyberFooter: string;
+
 }
 
 /** Rating presentation. */
@@ -377,6 +396,13 @@ export const defaultState: BuilderState = {
   cassetteInk: "#23242a",
   cassetteArt: "tape-1",
   cassetteSticker: false,
+  cyberGlow: 2,
+  cyberCorner: "notch",
+  cyberScanlines: true,
+  cyberChevrons: true,
+  cyberScale: 1,
+  cyberHeader: true,
+  cyberFooter: "MUSIC FUELS A BRIGHTER TOMORROW",
 
 };
 

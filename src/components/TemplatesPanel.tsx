@@ -52,54 +52,58 @@ export function TemplatesPanel({
         summary={`${examples.length} examples${canEditExamples ? " · editable locally" : ""}`}
         defaultOpen
       >
-        <div className="space-y-2">
+        <div className="divide-y divide-white/5">
           {examples.map((example) => {
             const edited = editedExamples.includes(example.id);
             return (
-              <div key={example.id} className="space-y-1.5 rounded-lg border border-white/10 bg-white/[0.03] p-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-slate-100">{example.name}</p>
-                    <p className="text-[11px] leading-relaxed text-slate-500">{example.tagline}</p>
-                  </div>
-                  <span
-                    className={`${BADGE} ${
-                      edited
-                        ? "bg-emerald-500/20 text-emerald-300"
-                        : canEditExamples
-                          ? "bg-violet-500/20 text-violet-200"
-                          : "bg-white/10 text-slate-400"
-                    }`}
-                  >
-                    {edited ? "updated locally" : canEditExamples ? "editable" : "read-only"}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <button type="button" className={BUTTON} onClick={() => onApply(example.state)}>
-                    Use this example
-                  </button>
+              <div key={example.id} className="flex items-center gap-2 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-[13px] text-slate-200">
+                  {example.name}
+                </span>
+                {edited && (
+                  <span className={`${BADGE} bg-emerald-500/20 text-emerald-300`}>updated</span>
+                )}
+                <span className="flex shrink-0 items-center gap-1">
                   {canEditExamples && (
                     <>
-                      <button type="button" className={BUTTON} onClick={() => onSaveExample(example.id)}>
-                        Update with current design
+                      <button
+                        type="button"
+                        className={BUTTON}
+                        title={`Save the current design into ${example.name}`}
+                        onClick={() => onSaveExample(example.id)}
+                      >
+                        Save
                       </button>
                       {edited && (
-                        <button type="button" className={BUTTON} onClick={() => onResetExample(example.id)}>
-                          Reset to shipped
+                        <button
+                          type="button"
+                          className={BUTTON}
+                          title={`Restore the shipped ${example.name}`}
+                          onClick={() => onResetExample(example.id)}
+                        >
+                          Reset
                         </button>
                       )}
                     </>
                   )}
-                </div>
+                  <button
+                    type="button"
+                    className={BUTTON}
+                    title={`Load ${example.name}`}
+                    onClick={() => onApply(example.state)}
+                  >
+                    Use
+                  </button>
+                </span>
               </div>
             );
           })}
-          <p className="text-[11px] leading-relaxed text-slate-500">
-            {canEditExamples
-              ? "Your edits stay in this browser; the deployed page keeps shipping the original design until it is baked into src/data/examples.ts. Reset to shipped brings the original back."
-              : "Examples ship with the app: load one, change anything you like, then copy or download your own HTML. Nothing you do here can overwrite them."}
-          </p>
         </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          {canEditExamples
+            ? "Save writes the current design into an example. It stays in this browser until it is baked into src/data/examples.ts."
+            : "Load one, change anything, then copy or download your own HTML. Examples cannot be overwritten."}
+        </p>
       </Section>
 
       <Section
