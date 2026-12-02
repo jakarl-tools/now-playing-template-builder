@@ -1374,7 +1374,15 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
 .np-col.align-center{align-items:center}
 .np-col.align-right{align-items:flex-end}
 .np-center{display:flex}
-.np-txt{display:flex;flex-direction:column;min-width:0;position:relative}
+/* Grow into the panel's free width: with a fixed card the text column then
+   spans the card, so the spectrum row (inset 0) reaches both card edges even
+   when the track's words are shorter than the card. Hug modes have no free
+   width, so the column still shrink-wraps the text there. */
+.np-txt{display:flex;flex-direction:column;min-width:0;position:relative;flex-grow:1}
+/* Stacked artwork makes the panel itself the flex column, and its alignment
+   shrink-wraps the text. Stretching the column keeps a fixed card's wave on
+   both edges; hug modes have no spare width, so nothing grows there. */
+.np-col > .np-txt{align-self:stretch}
 /* The spectrum row is out of the text flow (absolute), so the column's
    intrinsic width is the text's alone: the wave can never feed its own bar
    sum back into the panel width (the ratchet that made it overshoot). The
