@@ -103,6 +103,16 @@ export type TextAlign = "left" | "center" | "right";
 
 export type FontMode = "preset" | "google" | "custom";
 
+/** The whole-overlay composition: the classic card, or a specialised theme. */
+export type OverlayTheme = "classic" | "cassette";
+
+/** Which end of the cassette label's bottom line carries the running time. */
+export type CassetteLengthSide = "left" | "right";
+
+/** Which cassette drawing the theme lays on the overlay. */
+export type CassetteArt = "tape-1" | "tape-2" | "tape-3" | "tape-4" | "tape-5";
+
+
 /** Corner treatment shared by every background surface. */
 export type CornerStyle = "rounded" | "square";
 export type ArtworkShape = CornerStyle | "circle";
@@ -224,6 +234,27 @@ export interface BuilderState {
   artistDash: boolean;
   /** how the rating renders: "4 ★" numeric, or a 5-star fill bar */
   ratingStyle: RatingStyle;
+
+  /* ------------------------- specialised themes -------------------------- */
+  /**
+   * Whole-overlay composition. "classic" is the card every setting above
+   * describes; "cassette" swaps in a blank tape and writes the track on its
+   * label, so the card, artwork and field-order settings do not apply.
+   */
+  overlayTheme: OverlayTheme;
+  /** Cassette label: false = artist above the title, true = title above. */
+  cassetteTitleTop: boolean;
+  /** End of the label's bottom line the running time sits on. */
+  cassetteLengthSide: CassetteLengthSide;
+  /** Tape width, as a fraction of the largest size that fits the overlay. */
+  cassetteScale: number;
+  /** Pen colour for the handwritten label. */
+  cassetteInk: string;
+  /** Which tape drawing to lay on the overlay. */
+  cassetteArt: CassetteArt;
+  /** Stick a torn "NOW PLAYING" paper strip over the label's top-left corner. */
+  cassetteSticker: boolean;
+
 }
 
 /** Rating presentation. */
@@ -338,6 +369,15 @@ export const defaultState: BuilderState = {
   ],
   artistDash: true,
   ratingStyle: "numeric",
+
+  overlayTheme: "classic",
+  cassetteTitleTop: false,
+  cassetteLengthSide: "right",
+  cassetteScale: 0.92,
+  cassetteInk: "#23242a",
+  cassetteArt: "tape-1",
+  cassetteSticker: false,
+
 };
 
 /** Fields drawn as flowing tagline text. */

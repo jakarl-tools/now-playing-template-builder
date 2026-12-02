@@ -35,21 +35,29 @@ npm run dev        # http://127.0.0.1:5173
 
 ## Using the builder
 
-1. **Appearance** — four colours, entrance/exit animations, the full-card / title / artist
+1. **Themes** — the overlay layout. **Classic card** is the artwork-and-text composition that
+   every other section describes; **Cassette** replaces it with a blank tape whose label is
+   written in Gochi Hand: the artist and title take the top and bottom lines (in either
+   order), the running time shares the bottom line at whichever end you pick, and a long
+   artist or title shrinks to stay on the label rather than running off it. The tape's size
+   (10–100%) and pen colour are yours to set, and an optional torn **Now Playing sticker**
+   can be stuck over the label's top-left corner, lettered in that same pen colour. While a theme is active its own options
+   replace the card's, so the card-only panels are hidden.
+2. **Appearance** — four colours, entrance/exit animations, the full-card / title / artist
    plates (fill, transparency, corners, border, drop shadow, optional border pulse), layout
    (artwork position, shape, sleeve or vinyl, divider, text justification) and the decorative
    spectrum wave.
-2. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
+3. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
    the title, artist and detail text.
-3. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
+4. **Card content** — switch each field on or off, choose chip or plain text, arrange the order
    and pick how the rating renders (numeric or five stars).
-4. **Live Preview** — `Backdrop` switches the canvas behind the overlay between dark, white and
+5. **Live Preview** — `Backdrop` switches the canvas behind the overlay between dark, white and
    a transparency checker (view-only: the export stays transparent for OBS). `Show`, `Hide` and
    `Replay Cycle` call the same `onShow` / `onHide` /
    track-change path Now Playing uses. `HTML Source` shows the exact bytes you export; the copy
    and download buttons both produce `custom_html_template.html`.
 
-5. **Templates** — save up to three designs in this browser, or start from one of the three
+6. **Templates** — save up to three designs in this browser, or start from one of the three
    examples. Loading copies a design into the editor; on the deployed page the examples are
    read-only. While the builder is served locally (`npm run dev`, `npm run preview`, a
    `file://` copy), each example also gets **Update with current design** and **Reset to
@@ -97,8 +105,50 @@ src/
   assets/example-artwork.webp  cover shown in the builder's own preview (inlined at build time)
   lib/overlaySpectrum.js  spectrum runtime, inlined only when enabled
   lib/storage.ts          draft autosave + template slots, with validated reads
+  assets/cassette-*.webp  tapes, the shared hub sprites and the pack masks (generated, see below)
 tests/                    node:test suites — local only, run with `npm test`
 ```
+
+## Rebuilding the cassette artwork
+
+Each cassette drawing is `theme-pics/cassette-<design>-blank.png`, and every one in that
+folder is offered in the builder. Everything else about them is derived, and one command
+redoes the derivation:
+
+```bash
+npm run assets:cassette                       # every design
+python tools/build-cassette-assets.py --design 2   # just one
+```
+
+| Output | What it is |
+| --- | --- |
+| `cassette-<design>-blank.webp` | the tape: printed hub erased out to its own pale ring, and the pale stretch between the packs left at 45 % |
+| `cassette-<design>-tape-mask.webp` | alpha mask of the two brown packs, so the moving highlight only lights tape |
+| `cassette-hub-{l,r}.webp` | the hub every tape spins, one square per side, cropped from cassette 5's drawing with its middle cut out so the gear centre is a hole |
+| `cassette-<design>-geometry.ts` | hub centres and sizes, the window, the highlight discs, the label box with its three rows, the handwriting sizes, the drawing's left and top margins, and its shape |
+
+The hub is a drawing's own, not a lookalike: cassette 5's is cropped as a square sprite and
+its middle emptied along the rim's inner edge, so the pale ring and the black teeth are
+exactly as drawn and the gear centre is a hole. Every tape spins that one sprite at its own
+hub size, so all five reels read the same.
+
+`makeTemplate.ts` interpolates that last file straight into the cassette stylesheet, so a
+redraw needs no CSS edits: the reels, the window, the highlight, the label box and the
+handwriting all follow it. The label is the drawing's light face plate, whatever colour it is
+(white paper on one, a printed cream-and-red face on another); its three rows come from where
+that plate is interrupted by the dark block holding the reels, and the type is a share of the
+band it sits in (`TYPE_OF_ROW` in the script, in the order artist, title, running time).
+
+It does need the usual cassette layout: two round rims either side of a window holding the
+tape packs. The rims are found by following their dark-to-light edge and fitting a trimmed
+circle, which survives a scruffy drawing; if it can't settle, give it the centres:
+
+```bash
+python tools/build-cassette-assets.py --design 1 --left 418,462 --right 1097,461
+```
+
+Python with Pillow and numpy (`pip install pillow numpy`) is the only requirement. The
+generated files are committed, so building and deploying never need Python.
 
 ## The generated theme's contract
 

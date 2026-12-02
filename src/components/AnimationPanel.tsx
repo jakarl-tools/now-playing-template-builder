@@ -23,11 +23,13 @@ const EFFECT_ORDER: AnimationEffect[] = [
 ];
 import { Pills, Section, Slider, Switch } from "./ui";
 
-function PhaseControls({ phase, value, onChange, hideLegend = false }: {
+function PhaseControls({ phase, value, onChange, hideLegend = false, singleUnit = false }: {
   phase: "Entrance" | "Exit";
   value: AnimationPhase;
   onChange: (patch: Partial<AnimationPhase>) => void;
   hideLegend?: boolean;
+  /** One object with nothing inside it to stage, so there is no sequence to pick. */
+  singleUnit?: boolean;
 }) {
   const id = useId();
   return (
@@ -70,24 +72,30 @@ function PhaseControls({ phase, value, onChange, hideLegend = false }: {
               />
             </div>
           )}
-          <div role="group" aria-labelledby={`${id}-sequence`}>
-            <p id={`${id}-sequence`} className="mb-1.5 text-[11px] text-slate-400">Sequence</p>
-            <Pills<AnimationSequence>
-              value={value.sequence}
-              cols={2}
-              onChange={(sequence) => onChange({ sequence })}
-              options={[
-                { value: "together", label: "All together" },
-                { value: "staggered", label: "Staged per item" },
-              ]}
-            />
-          </div>
+          {singleUnit ? (
+            <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+              The tape moves as one piece, so it always plays all together.
+            </p>
+          ) : (
+            <div role="group" aria-labelledby={`${id}-sequence`}>
+              <p id={`${id}-sequence`} className="mb-1.5 text-[11px] text-slate-400">Sequence</p>
+              <Pills<AnimationSequence>
+                value={value.sequence}
+                cols={2}
+                onChange={(sequence) => onChange({ sequence })}
+                options={[
+                  { value: "together", label: "All together" },
+                  { value: "staggered", label: "Staged per item" },
+                ]}
+              />
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] text-slate-400">Duration</span>
             <Slider min={100} max={3000} step={50} value={value.duration} suffix="ms"
               label={`${phase} duration`} onChange={(duration) => onChange({ duration })} />
           </div>
-          {value.sequence === "staggered" && (
+          {!singleUnit && value.sequence === "staggered" && (
             <div className="flex items-center justify-between gap-3">
               <span className="text-[12px] text-slate-400">Between items</span>
               <Slider min={0} max={300} step={10} value={value.stagger} suffix="ms"
@@ -100,9 +108,11 @@ function PhaseControls({ phase, value, onChange, hideLegend = false }: {
   );
 }
 
-export function AnimationPanel({ value, onChange }: {
+export function AnimationPanel({ value, onChange, singleUnit = false }: {
   value: AnimationSettings;
   onChange: (value: AnimationSettings) => void;
+  /** A theme that is one object on screen: no items to stage. */
+  singleUnit?: boolean;
 }) {
   const settings = resolveAnimationSettings(value);
   const exit = effectiveExit(settings);
@@ -110,7 +120,8 @@ export function AnimationPanel({ value, onChange }: {
     const effect = DIRECTIONAL_EFFECTS.includes(phase.effect)
       ? `${EFFECT_LABELS[phase.effect]} ${phase.direction}`
       : EFFECT_LABELS[phase.effect];
-    return phase.effect !== "none" && phase.sequence === "staggered" ? `${effect}, staged` : effect;
+    const staged = !singleUnit && phase.effect !== "none" && phase.sequence === "staggered";
+    return staged ? `${effect}, staged` : effect;
   };
   const outSummary =
     settings.exitMode === "reverse" ? `${summary(exit)} (reversed)` : summary(exit);
@@ -126,10 +137,10 @@ export function AnimationPanel({ value, onChange }: {
       : "Swap the visible text instantly on track change";
 
   return (
-    <Section title="Animations" hint="Entrance, exit and item sequencing"
+    <Section title="Animations" hint={singleUnit ? "Entrance and exit" : "Entrance, exit and item sequencing"}
       summary={`In: ${summary(settings.entrance)} / Out: ${outSummary}`}>
       <div className="space-y-4">
-        <PhaseControls phase="Entrance" value={settings.entrance}
+        <PhaseControls phase="Entrance" value={settings.entrance} singleUnit={singleUnit}
           onChange={(patch) => onChange({ ...settings, entrance: { ...settings.entrance, ...patch } })} />
         <div className="space-y-3 border-t border-white/10 pt-4">
           <div role="group" aria-label="Exit mode">
@@ -150,13 +161,13 @@ export function AnimationPanel({ value, onChange }: {
               {settings.entrance.effect !== "none" && (
                 <>
                   : <span className="text-slate-200">{summary(exit)}</span>, {exit.duration}ms
-                  {exit.sequence === "staggered" && `, ${exit.stagger}ms between items`}
+                  {!singleUnit && exit.sequence === "staggered" && `, ${exit.stagger}ms between items`}
                 </>
               )}
               . Changes to the entrance carry over automatically.
             </p>
           ) : (
-            <PhaseControls phase="Exit" value={settings.exit} hideLegend
+            <PhaseControls phase="Exit" value={settings.exit} hideLegend singleUnit={singleUnit}
               onChange={(patch) => onChange({ ...settings, exit: { ...settings.exit, ...patch } })} />
           )}
         </div>
@@ -174,7 +185,9 @@ export function AnimationPanel({ value, onChange }: {
             {trackTransitionAvailable
               ? "On: the old track exits and the new one enters. Off: the visible text swaps instantly. "
               : "Needs an entrance or exit effect — with both set to None there is nothing to play, so the text always swaps instantly. "}
-            Staging follows the visible items; exit reverses the sequence. Empty fields are skipped.
+            {singleUnit
+              ? "The tape is one object, so it enters and leaves in one piece. "
+              : "Staging follows the visible items; exit reverses the sequence. Empty fields are skipped. "}
             Use Show, Hide or Replay Cycle beside Live Preview to try it. Reduced-motion preferences are respected.
           </p>
         </div>

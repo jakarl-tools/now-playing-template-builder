@@ -2,6 +2,23 @@
 import { effectiveExit, resolveAnimationSettings } from "../data/animations";
 import { resolveSurfaceEffects, type BackgroundSurface, type SurfaceEffects } from "../data/surfaces";
 import overlayMotionRuntime from "./overlayMotion.js?raw";
+import cassetteHubL from "../assets/cassette-hub-l.webp?inline";
+import cassetteHubR from "../assets/cassette-hub-r.webp?inline";
+import cassette1Blank from "../assets/cassette-1-blank.webp?inline";
+import cassette1Mask from "../assets/cassette-1-tape-mask.webp?inline";
+import cassette2Blank from "../assets/cassette-2-blank.webp?inline";
+import cassette2Mask from "../assets/cassette-2-tape-mask.webp?inline";
+import cassette3Blank from "../assets/cassette-3-blank.webp?inline";
+import cassette3Mask from "../assets/cassette-3-tape-mask.webp?inline";
+import cassette4Blank from "../assets/cassette-4-blank.webp?inline";
+import cassette4Mask from "../assets/cassette-4-tape-mask.webp?inline";
+import cassette5Blank from "../assets/cassette-5-blank.webp?inline";
+import cassette5Mask from "../assets/cassette-5-tape-mask.webp?inline";
+import { CASSETTE_GEOMETRY as CASSETTE_1 } from "../assets/cassette-1-geometry";
+import { CASSETTE_GEOMETRY as CASSETTE_2 } from "../assets/cassette-2-geometry";
+import { CASSETTE_GEOMETRY as CASSETTE_3 } from "../assets/cassette-3-geometry";
+import { CASSETTE_GEOMETRY as CASSETTE_4 } from "../assets/cassette-4-geometry";
+import { CASSETTE_GEOMETRY as CASSETTE_5 } from "../assets/cassette-5-geometry";
 import exampleArtwork from "../assets/example-artwork.webp?inline";
 import overlaySpectrumRuntime from "./overlaySpectrum.js?raw";
 import {
@@ -24,6 +41,15 @@ import {
  */
 
 const UNIT: Record<string, string> = { bpm: "BPM" };
+
+/** Gochi Hand is the cassette label's face: a texta pen, not the overlay font. */
+const CASSETTE_FONT_IMPORT =
+  "@import url('https://fonts.googleapis.com/css2?family=Gochi+Hand&display=swap');";
+
+/** True when a specialised theme has replaced the classic card composition. */
+export function isCassette(state: BuilderState): boolean {
+  return state.overlayTheme === "cassette";
+}
 
 export type CssVars = Record<string, string>;
 
@@ -116,6 +142,13 @@ export function resolveCssVars(state: BuilderState): CssVars {
     "--np-art-size": "150px",
     "--np-case": state.titleVariant === "uppercase" ? "uppercase" : "none",
     "--np-style": state.titleVariant === "italic" ? "italic" : "normal",
+    // Cassette theme: the pen colour and how much of the overlay the tape fills.
+    ...(isCassette(state)
+      ? {
+          "--np-cass-ink": state.cassetteInk,
+          "--np-cass-scale": String(Math.min(1, Math.max(0.1, state.cassetteScale || 0.92))),
+        }
+      : {}),
   };
 }
 
@@ -377,7 +410,50 @@ function orderedBlocks(state: BuilderState): string {
 
 /* --------------------------------- body ---------------------------------- */
 
+/**
+ * The cassette theme: a blank tape fills the overlay and the artist, title and
+ * running time are written on its label in Gochi Hand. The label box is a
+ * percentage of the artwork, so the handwriting tracks the tape at any size.
+ *
+ * The ids are the classic ones, so the shipped runtime fills this theme with
+ * no extra code: np-title, np-artist and np-length.
+ */
+function cassetteBody(state: BuilderState): string {
+  const art = cassetteArt(state);
+  const title = state.shownFields.title
+    ? '<span class="np-cass-title" id="np-title" data-np-text></span>'
+    : "";
+  const artist = state.shownFields.artist
+    ? '<span class="np-cass-artist" id="np-artist" data-np-text></span>'
+    : "";
+  const length = state.shownFields.length
+    ? `<span class="np-cass-length np-cass-length--${state.cassetteLengthSide}" id="np-length" data-np-text></span>`
+    : "";
+  const top = state.cassetteTitleTop ? title : artist;
+  const bottom = state.cassetteTitleTop ? artist : title;
+
+  return `<div class="np-vec np-scene is-hidden" id="np-root">
+  <div class="np-cass" id="np-composition" data-np-motion-backdrop>
+    <img class="np-cass-art" src="${art.blank}" alt="" aria-hidden="true" />
+    <span class="np-cass-film" aria-hidden="true">
+      <span class="np-cass-coil np-cass-coil--l"></span>
+      <span class="np-cass-coil np-cass-coil--r"></span>
+    </span>
+    <span class="np-cass-reel np-cass-reel--l" aria-hidden="true"></span>
+    <span class="np-cass-reel np-cass-reel--r" aria-hidden="true"></span>
+    <div class="np-cass-label">
+      <div class="np-cass-line">${top}</div>
+      <div class="np-cass-window" aria-hidden="true"></div>
+      <div class="np-cass-line np-cass-line--bottom">${state.cassetteLengthSide === "left" ? length : ""}${bottom}${state.cassetteLengthSide === "left" ? "" : length}</div>
+    </div>
+    ${state.cassetteSticker ? '<span class="np-cass-sticker" aria-hidden="true">Now playing</span>' : ""}
+  </div>
+</div>`;
+
+}
+
 export function bodyHtml(state: BuilderState): string {
+  if (isCassette(state)) return cassetteBody(state);
   const pos = state.artPosition;
   const showArt = state.showArtwork;
 
@@ -454,6 +530,126 @@ export function bodyHtml(state: BuilderState): string {
   return `<div class="np-vec${vecClass}${stackClass} is-hidden" id="np-root">${outsideLive}${composition}</div>`;
 }
 
+/* Every tape the theme offers: the drawings and the numbers measured from them
+   by tools/build-cassette-assets.py. A redrawn cassette needs one command rather
+   than a hunt through this stylesheet. */
+const CASSETTE_ART = {
+  "tape-1": {
+    blank: cassette1Blank,
+    mask: cassette1Mask,
+    hubL: cassetteHubL,
+    hubR: cassetteHubR,
+    geometry: CASSETTE_1,
+  },
+  "tape-2": {
+    blank: cassette2Blank,
+    mask: cassette2Mask,
+    hubL: cassetteHubL,
+    hubR: cassetteHubR,
+    geometry: CASSETTE_2,
+  },
+  "tape-3": {
+    blank: cassette3Blank,
+    mask: cassette3Mask,
+    hubL: cassetteHubL,
+    hubR: cassetteHubR,
+    geometry: CASSETTE_3,
+  },
+  "tape-4": {
+    blank: cassette4Blank,
+    mask: cassette4Mask,
+    hubL: cassetteHubL,
+    hubR: cassetteHubR,
+    geometry: CASSETTE_4,
+  },
+  "tape-5": {
+    blank: cassette5Blank,
+    mask: cassette5Mask,
+    hubL: cassetteHubL,
+    hubR: cassetteHubR,
+    geometry: CASSETTE_5,
+  },
+} as const;
+
+function cassetteArt(state: BuilderState) {
+  return CASSETTE_ART[state.cassetteArt] ?? CASSETTE_ART["tape-1"];
+}
+
+/** The far edge of a box, as the inset its stylesheet rule wants. */
+const inset = (edge: number): string => (100 - edge).toFixed(2);
+
+/* ----------------------- cassette label fitting --------------------------- */
+
+/**
+ * Long artist names and titles shrink to stay on the label instead of running
+ * off it: each line starts at its designed size and is scaled down (never
+ * enlarged) until it fits the room it has, down to a floor that keeps the
+ * handwriting legible. Re-runs whenever the runtime rewrites the text, when the
+ * web font arrives, and on resize.
+ */
+function cassetteFit(state: BuilderState): string {
+  const { type } = cassetteArt(state).geometry;
+  return `
+var npCassFitBase = { artist: ${type.artist}, title: ${type.title} };
+var npCassFitFloor = { artist: 0.45, title: 0.55 };
+
+function npCassFitLine(el, base, floor) {
+  if (!el) return;
+  el.style.fontSize = base + 'cqw';
+  if (!el.textContent) return;
+  var cs = window.getComputedStyle(el);
+  var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  // A line that shares its row (the title, next to the running time) is only
+  // given what is left; a centred one may use the whole row.
+  var grown = (parseFloat(cs.flexGrow) || 0) > 0;
+  var room = (grown ? el.clientWidth : el.parentNode.clientWidth) - pad;
+  if (room <= 0) return;
+  var was = el.style.whiteSpace;
+  el.style.whiteSpace = 'nowrap';
+  var natural = el.scrollWidth - pad;
+  el.style.whiteSpace = was;
+  var ratio = room / natural;
+  if (ratio >= 0.999) return; // the designed size already fits, leave it be
+  // A hair under the exact fit: sub-pixel rounding must not leave an ellipsis.
+  var scale = ratio * 0.99;
+  if (scale < floor) scale = floor;
+  el.style.fontSize = (base * scale).toFixed(2) + 'cqw';
+}
+
+function npCassFit() {
+  var label = document.querySelector('.np-cass-label');
+  if (!label) return;
+  var artist = label.querySelector('.np-cass-artist');
+  var title = label.querySelector('.np-cass-title');
+  if (artist) npCassFitLine(artist, npCassFitBase.artist, npCassFitFloor.artist);
+  if (title) npCassFitLine(title, npCassFitBase.title, npCassFitFloor.title);
+}
+
+function npCassFitWatch() {
+  var label = document.querySelector('.np-cass-label');
+  if (!label) return;
+  var queued = false;
+  function run() {
+    if (queued) return;
+    queued = true;
+    // A timer rather than rAF: OBS and background tabs can pause animation
+    // frames, and the label still has to be fitted before the source is drawn.
+    window.setTimeout(function () {
+      queued = false;
+      npCassFit();
+    }, 16);
+  }
+  npCassFit();
+  if (window.MutationObserver) {
+    new MutationObserver(run).observe(label, { childList: true, characterData: true, subtree: true });
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  window.addEventListener('resize', run);
+}
+npCassFitWatch();
+`;
+}
+
 /* ------------------------------- runtime JS ------------------------------ */
 
 /** Mix a hex colour toward black (amt < 0) or white (amt > 0). */
@@ -516,9 +712,16 @@ function runtimeScript(state: BuilderState, mock: boolean): string {
   const resolved = resolveAnimationSettings(state.animation);
   // Bake the effective exit in so the exported theme carries concrete values
   // and never needs to know about the "reverse entrance" mode at runtime.
+  // The tape is one object with nothing to stage inside it, so both phases play
+  // as a unit whatever the card's sequencing is set to.
+  const onePiece = isCassette(state);
+  const entrance = onePiece ? { ...resolved.entrance, sequence: "together" as const } : resolved.entrance;
+  const exit = onePiece
+    ? { ...effectiveExit(resolved), sequence: "together" as const }
+    : effectiveExit(resolved);
   const animation = {
-    entrance: resolved.entrance,
-    exit: effectiveExit(resolved),
+    entrance,
+    exit,
     animateTrackChanges: resolved.animateTrackChanges,
   };
   return `
@@ -533,6 +736,7 @@ var npMotionSettings = ${JSON.stringify(animation)};
 
 function npEl(id) { return document.getElementById(id); }
 
+${isCassette(state) ? cassetteFit(state) : ""}
 ${overlayMotionRuntime}
 ${state.showSpectrum ? `
 ${overlaySpectrumRuntime}
@@ -953,8 +1157,8 @@ npSyncPrevious();
 
 /* -------------------------------- document ------------------------------- */
 
-export function cssText(): string {
-  return ART;
+export function cssText(state?: BuilderState): string {
+  return state && isCassette(state) ? `${ART}\n${cassetteCss(state)}` : ART;
 }
 
 export interface TemplateParts {
@@ -994,9 +1198,12 @@ export function templateParts(
   opts: { mock?: boolean } = {}
 ): TemplateParts {
   return {
-    importBlock: fontImportFor(state),
+    // Gochi Hand is the cassette label's face; the overlay font is untouched.
+    importBlock: [isCassette(state) ? CASSETTE_FONT_IMPORT : "", fontImportFor(state)]
+      .filter(Boolean)
+      .join("\n"),
     vars: resolveCssVars(state),
-    css: opts.mock ? `${cssText()}\n${MOCK_CANVAS}` : cssText(),
+    css: opts.mock ? `${cssText(state)}\n${MOCK_CANVAS}` : cssText(state),
     body: bodyHtml(state),
     script: runtimeScript(state, !!opts.mock),
   };
@@ -1258,3 +1465,106 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
   .np-panel.np-pulse::before{animation:none}
 }
 `;
+
+
+/* ----------------------- specialised theme: cassette ---------------------- */
+/* A blank tape fills the overlay and the track is written on its label. The
+   label box is a percentage of the artwork, so the handwriting tracks the tape
+   at every size. Sizes are container units, so they follow --np-cass-scale. */
+
+function cassetteCss(state: BuilderState): string {
+  const { mask, geometry, hubL, hubR } = cassetteArt(state);
+  const [CASS_REEL_L, CASS_REEL_R] = geometry.reels;
+  const CASS_WINDOW = geometry.window;
+  const [CASS_COIL_L, CASS_COIL_R] = geometry.coils;
+  const CASS_LABEL = geometry.label;
+  const CASS_ROWS = geometry.rows;
+  const CASS_TYPE = geometry.type;
+  const CASS_TRIM = geometry.trim;
+  const CASS_TOP_TRIM = geometry.topTrim;
+  return `
+/* Flush left, so the tape's travel starts at the overlay's own edge. */
+.np-vec.np-scene{justify-content:flex-start;align-items:center;padding:0}
+.np-cass{--np-cass-w:calc(min(96vw,calc(96vh * ${geometry.aspect})) * var(--np-cass-scale,.92));
+  position:relative;width:var(--np-cass-w);
+  /* The drawing keeps a transparent margin on its left; pull it off the edge. */
+  margin-left:calc(var(--np-cass-w) * -${CASS_TRIM});
+  container-type:inline-size}
+.np-cass-art{display:block;width:100%;height:auto;pointer-events:none}
+/* The teeth are erased from the artwork and the hub drawn back in one style, so
+   every tape reads the same and the disc stays crisp at any size. */
+.np-cass-reel{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;background-position:center;background-size:100% 100%;
+  background-repeat:no-repeat;animation:np-cass-reel-spin 5s linear infinite}
+.np-cass-reel--l{left:${CASS_REEL_L.left}%;top:${CASS_REEL_L.top}%;width:${CASS_REEL_L.width}%}
+.np-cass-reel--r{left:${CASS_REEL_R.left}%;top:${CASS_REEL_R.top}%;width:${CASS_REEL_R.width}%}
+.np-cass-reel--l{background-image:url("${hubL}")}
+.np-cass-reel--r{background-image:url("${hubR}")}
+@keyframes np-cass-reel-spin{
+  from{transform:translate(-50%,-50%) rotate(0deg)}
+  to{transform:translate(-50%,-50%) rotate(-360deg)}
+}
+/* The window between the reels. It clips the sweeps to the tape you can see and
+   masks them to the brown packs, so the pale stretch between the spools and the
+   window frame stay untouched. */
+.np-cass-film{position:absolute;left:${CASS_WINDOW.left}%;top:${CASS_WINDOW.top}%;width:${CASS_WINDOW.width}%;height:${CASS_WINDOW.height}%;
+  overflow:hidden;mix-blend-mode:screen;
+  -webkit-mask-image:url("${mask}");mask-image:url("${mask}");
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+/* The wound tape turning: the vinyl's moving highlight, repeated on each spool and
+   sized to the pack so the sweep runs across the brown, not the whole window. */
+.np-cass-coil{position:absolute;aspect-ratio:1;border-radius:50%;
+  background:conic-gradient(from 20deg,
+    rgba(255,255,255,.3) 0 5%, rgba(255,255,255,0) 5% 44%,
+    rgba(255,255,255,.15) 47% 52%, rgba(255,255,255,0) 52% 100%);
+  animation:np-cass-coil-spin 5s linear infinite}
+.np-cass-coil--l{left:${CASS_COIL_L.left}%;top:${CASS_COIL_L.top}%;width:${CASS_COIL_L.width}%}
+.np-cass-coil--r{left:${CASS_COIL_R.left}%;top:${CASS_COIL_R.top}%;width:${CASS_COIL_R.width}%}
+@keyframes np-cass-coil-spin{
+  from{transform:translate(-50%,-50%) rotate(0deg)}
+  to{transform:translate(-50%,-50%) rotate(-360deg)}
+}
+/* The white label: the top line is centred in the band above the reels, the
+   bottom line shares its band with the running time. */
+.np-cass-label{position:absolute;left:${CASS_LABEL.left}%;right:${inset(CASS_LABEL.right)}%;
+  top:${CASS_LABEL.top}%;bottom:${inset(CASS_LABEL.bottom)}%;
+  display:grid;grid-template-rows:${CASS_ROWS[0]}% ${CASS_ROWS[1]}% ${CASS_ROWS[2]}%;
+  align-items:center;
+  font-family:'Gochi Hand',ui-rounded,cursive;text-align:center;
+  color:var(--np-cass-ink,#23242a);line-height:1.02}
+/* The reel window's band: keeps each line centred in its own stretch of label. */
+.np-cass-window{height:100%}
+/* A stroke behind the fill thickens the texta without eating the counters. It is
+   set per line so the width follows that line's own font-size. */
+.np-cass-artist,.np-cass-title,.np-cass-length{-webkit-text-stroke:.035em currentColor;
+  paint-order:stroke fill}
+.np-cass-line{display:flex;justify-content:center;align-items:center;min-width:0}
+.np-cass-line--bottom{gap:2.5cqw;padding:0 2.5cqw;transform:translateY(${geometry.dip}cqw)}
+.np-cass-line--bottom>.np-cass-title,
+.np-cass-line--bottom>.np-cass-artist{flex:1 1 auto;text-align:center}
+.np-cass-artist{display:inline-block;font-size:${CASS_TYPE.artist}cqw;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;padding:0 1cqw;position:relative;top:-.05em;
+  transform:rotate(-5deg)}
+.np-cass-title{font-size:${CASS_TYPE.title}cqw;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;padding:0 1cqw}
+.np-cass-length{flex:none;font-size:${CASS_TYPE.length}cqw;line-height:1;opacity:.92;white-space:nowrap}
+/* The torn paper sticker: cream strip, ragged edge, rotated over the label's
+   top-left corner like something stuck on. The edge is a polygon rather than a
+   border so no two corners look machine-cut, and the text takes the pen colour
+   so the sticker and the handwriting always agree. */
+.np-cass-sticker{position:absolute;left:${(CASS_LABEL.left + 1.2).toFixed(2)}%;top:${Math.max(CASS_LABEL.top - 6.6, CASS_TOP_TRIM * 100 + 6).toFixed(2)}%;
+  padding:.75cqw 1.7cqw 1cqw;transform:rotate(-5.5deg);transform-origin:0 0;
+  background:#4b4133;color:var(--np-cass-ink,#23242a);
+  font-family:'Gochi Hand',ui-rounded,cursive;font-size:4.3cqw;line-height:1;
+  letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none;
+  clip-path:polygon(0.6% 7%,3% 2.4%,6.5% 5.2%,10% 1.2%,13.5% 4.6%,17.5% 0.8%,21.5% 3.8%,26% 1.4%,30.5% 4.6%,35% 0.9%,39.5% 3.4%,44.5% 1.1%,49% 4.2%,54% 0.8%,58.5% 3.9%,63.5% 1.3%,68% 4.4%,72.5% 0.7%,77% 3.6%,81.5% 1%,86% 4.5%,90.5% 0.9%,94.5% 3.7%,97.5% 1.6%,99.4% 7%,97% 11.5%,99.6% 16%,96.8% 21%,99.5% 26%,97.2% 31%,99.7% 36%,96.9% 41%,99.4% 46.5%,97.1% 52%,99.6% 57.5%,96.8% 63%,99.3% 68%,97% 73%,99.5% 78%,96.9% 83%,99.2% 88%,96.8% 92.5%,99% 97%,93.5% 99.4%,89% 96.4%,84% 99.6%,79% 96.8%,74% 99.5%,69% 96.6%,64% 99.7%,59% 96.9%,54% 99.4%,49% 96.7%,44% 99.6%,39% 96.8%,34% 99.5%,29% 96.6%,24% 99.3%,19% 96.9%,14% 99.4%,9.5% 97%,5% 99.5%,1.2% 94.5%,3.4% 89%,0.7% 84%,3.2% 78.5%,0.6% 73%,3.3% 67.5%,0.8% 62%,3.1% 56.5%,0.7% 51%,3.4% 45.5%,0.9% 40%,3.2% 34.5%,0.6% 29%,3.3% 23.5%,0.8% 18%,3.1% 12.5%);
+  filter:drop-shadow(.3cqw .5cqw .55cqw rgba(0,0,0,.32))}
+/* The paper sits a hair inside the dark base, so the remaining rim reads as the
+   sticker's own printed edge on a pale face plate as well as a dark one. */
+.np-cass-sticker::before{content:"";position:absolute;inset:.44cqw .46cqw .5cqw;z-index:-1;
+  background:linear-gradient(#f8f1de,#e8dcc1);clip-path:polygon(0.6% 7%,3% 2.4%,6.5% 5.2%,10% 1.2%,13.5% 4.6%,17.5% 0.8%,21.5% 3.8%,26% 1.4%,30.5% 4.6%,35% 0.9%,39.5% 3.4%,44.5% 1.1%,49% 4.2%,54% 0.8%,58.5% 3.9%,63.5% 1.3%,68% 4.4%,72.5% 0.7%,77% 3.6%,81.5% 1%,86% 4.5%,90.5% 0.9%,94.5% 3.7%,97.5% 1.6%,99.4% 7%,97% 11.5%,99.6% 16%,96.8% 21%,99.5% 26%,97.2% 31%,99.7% 36%,96.9% 41%,99.4% 46.5%,97.1% 52%,99.6% 57.5%,96.8% 63%,99.3% 68%,97% 73%,99.5% 78%,96.9% 83%,99.2% 88%,96.8% 92.5%,99% 97%,93.5% 99.4%,89% 96.4%,84% 99.6%,79% 96.8%,74% 99.5%,69% 96.6%,64% 99.7%,59% 96.9%,54% 99.4%,49% 96.7%,44% 99.6%,39% 96.8%,34% 99.5%,29% 96.6%,24% 99.3%,19% 96.9%,14% 99.4%,9.5% 97%,5% 99.5%,1.2% 94.5%,3.4% 89%,0.7% 84%,3.2% 78.5%,0.6% 73%,3.3% 67.5%,0.8% 62%,3.1% 56.5%,0.7% 51%,3.4% 45.5%,0.9% 40%,3.2% 34.5%,0.6% 29%,3.3% 23.5%,0.8% 18%,3.1% 12.5%)}
+/* The reels hold still for readers who ask for less motion. */
+@media (prefers-reduced-motion:reduce){.np-cass-reel,.np-cass-coil{animation:none}}
+`;
+}

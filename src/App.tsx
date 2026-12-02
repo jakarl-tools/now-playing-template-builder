@@ -7,6 +7,7 @@ import { ContentPanel } from "./components/ContentPanel";
 import { PreviewPanel } from "./components/PreviewPanel";
 import { ReferencePanel } from "./components/ReferencePanel";
 import { TemplatesPanel } from "./components/TemplatesPanel";
+import { ThemesPanel } from "./components/ThemesPanel";
 import {
   clearDraft,
   coerceState,
@@ -39,21 +40,25 @@ function Logo() {
   );
 }
 
-type Tab = "content" | "design" | "typography" | "templates" | "reference";
+type Tab = "content" | "themes" | "design" | "typography" | "templates" | "reference";
 
 const STORAGE_BLOCKED = "This browser blocked local saving — export before you close the tab.";
 
 const NAV: {
   id: Tab;
   label: string;
-  /** Narrow-screen label, where the rail is a five-column strip. */
+  /** Narrow-screen label, where the rail is a strip of icon + word. */
   short: string;
-  icon: "palette" | "type" | "list" | "book" | "grid";
+  icon: "palette" | "type" | "list" | "book" | "grid" | "tape";
+
+  /** Card-only panel: hidden while a specialised theme owns the overlay. */
+  cardOnly?: boolean;
 }[] = [
+  { id: "themes", label: "Themes", short: "Theme", icon: "tape" },
   { id: "templates", label: "Templates", short: "Saved", icon: "grid" },
-  { id: "content", label: "Card content", short: "Card", icon: "list" },
-  { id: "design", label: "Appearance", short: "Look", icon: "palette" },
-  { id: "typography", label: "Typography", short: "Type", icon: "type" },
+  { id: "content", label: "Card content", short: "Card", icon: "list", cardOnly: true },
+  { id: "design", label: "Appearance", short: "Look", icon: "palette", cardOnly: true },
+  { id: "typography", label: "Typography", short: "Type", icon: "type", cardOnly: true },
   { id: "reference", label: "Binder & install", short: "Binder", icon: "book" },
 ];
 
@@ -94,6 +99,14 @@ function Icon({ name }: { name: (typeof NAV)[number]["icon"] }) {
         <rect x="14" y="14" width="7" height="7" rx="1.5" />
       </>
     ),
+    tape: (
+      <>
+        <rect x="2.5" y="5" width="19" height="14" rx="2.5" />
+        <circle cx="8.5" cy="12" r="2.2" />
+        <circle cx="15.5" cy="12" r="2.2" />
+        <path d="M7 17h10" />
+      </>
+    ),
   };
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -109,6 +122,9 @@ export default function App() {
   // The working design is restored from this browser, so a reload or a crash
   // never costs a finished theme. Validation lives in lib/storage.ts.
   const [state, setState] = useState<BuilderState>(() => loadDraft() ?? defaultState);
+  // A specialised theme draws the whole overlay itself, so the card-only panels
+  // are hidden rather than left describing something that is not rendered.
+  const nav = state.overlayTheme === "classic" ? NAV : NAV.filter((item) => !item.cardOnly);
   const [templates, setTemplates] = useState<(SavedTemplate | undefined)[]>(() => loadTemplates());
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const canStore = storageAvailable();
@@ -127,6 +143,11 @@ export default function App() {
   }, [state]);
 
   const patch = (p: Partial<BuilderState>) => setState((s) => ({ ...s, ...p }));
+
+  // Leaving a hidden panel selected would show an empty rail.
+  useEffect(() => {
+    if (!nav.some((item) => item.id === active)) setActive("themes");
+  }, [active, nav]);
 
   // A template or an example is copied in through the same validator, so a
   // stale saved payload can never reach the panels.
@@ -218,8 +239,12 @@ export default function App() {
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* side rail + controls */}
         <aside className="flex max-h-[55dvh] min-h-0 w-full shrink-0 flex-col border-r border-white/10 bg-[#0d1017] lg:max-h-none lg:w-[360px] lg:basis-[360px]">
-          <nav aria-label="Builder settings" className="grid shrink-0 grid-cols-5 gap-1 border-b border-white/10 p-2 lg:flex lg:flex-col">
-            {NAV.map((n) => (
+          <nav
+            aria-label="Builder settings"
+            className="grid shrink-0 gap-1 border-b border-white/10 p-2 lg:flex lg:flex-col"
+            style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
+          >
+            {nav.map((n) => (
               <button
                 key={n.id}
                 type="button"
@@ -247,7 +272,7 @@ export default function App() {
           <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-4">
             <SectionGroup
               scope={active}
-              label={NAV.find((tab) => tab.id === active)?.label ?? "Settings"}
+              label={nav.find((tab) => tab.id === active)?.label ?? "Settings"}
             >
               {active === "design" && (
                 <StyleControls state={state} onPatch={patch} />
@@ -293,6 +318,9 @@ export default function App() {
                   onChangeCombine={(v) => patch({ combineTitleArtist: v })}
                   onChangePrevious={(v) => patch({ showPrevious: v })}
                 />
+              )}
+              {active === "themes" && (
+                <ThemesPanel state={state} onPatch={patch} onChangeShown={setShown} />
               )}
               {active === "templates" && (
                 <TemplatesPanel

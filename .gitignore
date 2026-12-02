@@ -29,6 +29,7 @@ promo/
 .deploy-*.txt
 
 # Test and build caches
+__pycache__/
 coverage/
 .vite/
 
