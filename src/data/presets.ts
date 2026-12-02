@@ -139,6 +139,8 @@ export interface BuilderState {
   cardPadding: number;
   cardCorner: CornerStyle;
   cardWidthMode: CardWidthMode;
+  /** Overall card scale in percent: zooms type, padding, art and the wave together. */
+  cardScale: number;
   cardWidth: number;
   cardEffects: SurfaceEffects;
 
@@ -309,6 +311,7 @@ export const defaultState: BuilderState = {
   cardPadding: 24,
   cardCorner: "rounded",
   cardWidthMode: "auto",
+  cardScale: 100,
   cardWidth: 460,
   cardEffects: { ...DEFAULT_SURFACE_EFFECTS.card },
 

@@ -193,6 +193,10 @@ export function resolveCssVars(state: BuilderState): CssVars {
     "--np-chip": state.chipColor,
     "--np-card": hexToRgba(state.cardColor, state.cardOpacity / 100),
     "--np-card-pad": `${state.cardPadding}px`,
+    // Overall scale: one zoom on the overlay, so every px value inside it
+    // (type, padding, art, the wave) shrinks in step. Width fields stay in
+    // card px, so they are measured before this scale.
+    "--np-scale": (Math.max(40, Math.min(200, state.cardScale || 100)) / 100).toFixed(3),
     "--np-card-radius": state.cardCorner === "square" ? "0px" : "18px",
     // Card width: hug the content, hug up to a cap, or an exact width. Both
     // bounded forms clamp to 100% so the card can never overflow a small source.
@@ -1350,6 +1354,10 @@ html,body{margin:0;height:100%}
 body{font-family:var(--np-font);background:transparent;overflow:hidden}
 .np-vec{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;
   padding:clamp(12px,3vw,34px);pointer-events:none}
+/* Overall scale: zooming the root shrinks the card, its type, art and wave in
+   one step, and the root keeps filling the frame so the card stays anchored
+   where the alignment puts it. Width fields measure before this scale. */
+#np-root{zoom:var(--np-scale,1)}
 .np-vec.is-hidden{opacity:0;visibility:hidden}
 .np-vec.ctr{justify-content:center}
 .np-vec.end{justify-content:flex-end}

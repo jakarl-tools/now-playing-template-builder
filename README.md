@@ -61,6 +61,8 @@ npm run dev        # http://127.0.0.1:5173
 5. **Typography** — preset, Google or custom fonts, plus size, weight, tracking and case for
    the title, artist and detail text. The title's line budget (1–3 lines) decides where a
    long title ends in an ellipsis; the artist line is always one line, ellipsised to fit.
+   An overall scale (50–150%) zooms the whole card — type, padding, art and wave —
+   while the width fields keep their card-px meaning: 520px at 70% draws 364px.
 6. **Templates** — four read-only examples and three slots saved in this browser, first in the rail
    under the theme switcher and only while the classic card is active. Each example is one compact row: **Use** loads it, and a
    local build (`npm run dev`, `npm run preview`, a `file://` copy) adds **Save** and **Reset**

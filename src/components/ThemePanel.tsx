@@ -282,6 +282,22 @@ export function StyleControls({
                 ? "Hugs the longest line but never grows past this width, so a long title wraps instead of widening the card."
                 : "Hugs the longest line, up to the frame edge. A long title widens the card first, then wraps."}
           </p>
+          <div className="flex items-center justify-between gap-3 px-1">
+            <span className="text-[13px] text-slate-400">Overall scale</span>
+            <Slider
+              min={50}
+              max={150}
+              step={5}
+              value={state.cardScale}
+              suffix="%"
+              label="Overall scale"
+              onChange={(cardScale) => onPatch({ cardScale })}
+            />
+          </div>
+          <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+            Shrinks the card, its type, art and wave together, so the same layout can sit
+            smaller. The width above is card px, so 520px at 70% draws 364px.
+          </p>
         </div>
         <div className="divide-y divide-white/10">
           <BackgroundBlock
