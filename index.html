@@ -3,58 +3,118 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Now Playing Custom HTML Theme Builder — free OBS now-playing overlay generator</title>
+    <title>Now Playing Template Builder — custom OBS stream overlay for DJs</title>
     <meta
       name="description"
-      content="Free browser tool that builds a Triode Now Playing &quot;Custom HTML&quot; theme: artwork or vinyl, typography, chips, star ratings, spectrum wave and entrance animations. Export one self-contained custom_html_template.html for Now Playing and OBS. No sign-up, nothing uploaded."
+      content="Free browser builder for a Now Playing track-info overlay on a DJ stream. Design artwork, fonts, colours, chips, a spectrum wave and animations, then export one self-contained HTML file for Now Playing (Triode) and an OBS browser source. No sign-up, nothing uploaded."
     />
     <link rel="canonical" href="https://jakarl-tools.github.io/now-playing-template-builder/" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#0a0c11" />
     <meta name="author" content="jakarl-tools" />
     <meta
       name="keywords"
-      content="Now Playing custom HTML, Triode Now Playing theme, OBS now playing overlay, DJ stream overlay, custom_html_template.html, OBS browser source, now playing overlay builder, track title overlay OBS, OBS theme editor"
+      content="now playing template, now playing overlay, DJ stream overlay, OBS now playing overlay, custom_html_template.html, Triode Now Playing theme, OBS browser source, now playing graphic, stream overlay for DJs, track info overlay"
     />
+
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Now Playing Custom Theme Builder" />
-    <meta property="og:title" content="Now Playing Custom HTML Theme Builder" />
+    <meta property="og:site_name" content="Now Playing Template Builder" />
+    <meta property="og:title" content="Now Playing Template Builder — custom OBS stream overlay for DJs" />
     <meta
       property="og:description"
-      content="Design a now-playing overlay in the browser — artwork or vinyl, typography, chips, star ratings, spectrum wave, entrance animations — then export one custom_html_template.html for Now Playing and OBS."
+      content="Design a now-playing overlay for your DJ stream in the browser: artwork, typography, colours, chips, spectrum wave, animations. Export one HTML file for Now Playing and OBS."
     />
     <meta property="og:url" content="https://jakarl-tools.github.io/now-playing-template-builder/" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Now Playing Custom HTML Theme Builder" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:image" content="https://jakarl-tools.github.io/now-playing-template-builder/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A Now Playing card from the template builder: artwork, track title, artist, label and a spectrum wave on a dark overlay"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Now Playing Template Builder — custom OBS stream overlay for DJs" />
     <meta
       name="twitter:description"
-      content="Free browser builder for Triode Now Playing &quot;Custom HTML&quot; themes. Export one self-contained HTML file for Now Playing and OBS."
+      content="Free browser builder for Now Playing Custom HTML themes: design the card, export one HTML file, drop it into Now Playing and an OBS browser source."
     />
+    <meta name="twitter:image" content="https://jakarl-tools.github.io/now-playing-template-builder/og-image.png" />
+
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1017'/%3E%3Ccircle cx='11' cy='22' r='4' fill='%23ff5c9b'/%3E%3Ccircle cx='22' cy='19' r='4' fill='%23ff5c9b'/%3E%3Cpath d='M15 22V8l11-2v11' stroke='%23ff5c9b' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
     />
+
+    <!-- One page, one app: both types describe the same builder. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Now Playing Custom Theme Builder",
-        "url": "https://jakarl-tools.github.io/now-playing-template-builder/",
-        "applicationCategory": "DesignApplication",
-        "operatingSystem": "Any (web browser)",
-        "browserRequirements": "JavaScript. The exported theme targets OBS 31 or newer (Chromium 127+).",
-        "description": "Browser builder for Triode Now Playing Custom HTML themes. Design an artwork, vinyl, typography and animation layout, then export one self-contained HTML file for Now Playing and an OBS browser source.",
-        "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-        "featureList": [
-          "Artwork or vinyl-sleeve cover, four positions and three shapes",
-          "Preset, Google or custom fonts with size, weight, tracking and case",
-          "Chips, tagline fields, and numeric or five-star ratings",
-          "Entrance and exit animations with optional per-item staging",
-          "Decorative spectrum wave and an animated card border",
-          "Three saved template slots and three read-only example themes",
-          "Single-file HTML export for Now Playing and OBS"
+        "@graph": [
+          {
+            "@type": ["WebApplication", "SoftwareApplication"],
+            "@id": "https://jakarl-tools.github.io/now-playing-template-builder/#app",
+            "name": "Now Playing Template Builder",
+            "alternateName": "Now Playing Custom HTML Theme Builder",
+            "url": "https://jakarl-tools.github.io/now-playing-template-builder/",
+            "description": "Free browser builder for Now Playing (Triode) custom HTML themes — the track-info overlay for a DJ stream in an OBS browser source. Design the card, then export one self-contained HTML file.",
+            "applicationCategory": "MultimediaApplication",
+            "applicationSubCategory": "Stream overlay design",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "JavaScript. The exported theme targets OBS 31 or newer (Chromium 127+).",
+            "inLanguage": "en",
+            "isAccessibleForFree": true,
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+            "image": "https://jakarl-tools.github.io/now-playing-template-builder/og-image.png",
+            "screenshot": "https://jakarl-tools.github.io/now-playing-template-builder/og-image.png",
+            "author": { "@type": "Organization", "name": "jakarl-tools", "url": "https://github.com/jakarl-tools" },
+            "sameAs": ["https://github.com/jakarl-tools/now-playing-template-builder"],
+            "keywords": "now playing template, DJ stream overlay, OBS browser source, Now Playing custom HTML, track info overlay",
+            "featureList": [
+              "Theme presets: classic card, cassette tape and neon cyber frame",
+              "Artwork or vinyl-sleeve cover, four positions and three shapes",
+              "Card width that hugs the title, caps at a width, or stays fixed, plus an overall scale",
+              "Preset, Google or custom fonts with size, weight, tracking and a 1-3 line title budget",
+              "Chips, tagline fields, and numeric or five-star ratings",
+              "Entrance and exit animations with optional per-item staging",
+              "Decorative spectrum wave and an animated card border",
+              "Three saved template slots and read-only example themes",
+              "Single-file HTML export for Now Playing and OBS"
+            ]
+          },
+          {
+            "@type": "HowTo",
+            "name": "Add a now-playing overlay to a DJ stream in OBS",
+            "totalTime": "PT10M",
+            "tool": [
+              { "@type": "HowToTool", "name": "Now Playing (Triode) app" },
+              { "@type": "HowToTool", "name": "OBS Studio 31 or newer" }
+            ],
+            "step": [
+              {
+                "@type": "HowToStep",
+                "name": "Design the theme",
+                "text": "Open the builder and pick a theme, colours, typography, layout, fields and animations. The preview runs the real exported theme with a sample track."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Export the HTML",
+                "text": "Download custom_html_template.html — one self-contained file with all markup, CSS and JavaScript."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Load it in Now Playing",
+                "text": "In Now Playing open Settings, Theme editor, Custom HTML and select the exported file."
+              },
+              {
+                "@type": "HowToStep",
+                "name": "Add it to OBS",
+                "text": "Add a Browser Source in OBS pointing at Now Playing's overlay URL, usually http://localhost:9000."
+              }
+            ]
+          }
         ]
       }
     </script>
@@ -63,8 +123,22 @@
     <div id="root"></div>
     <noscript>
       <div style="padding: 32px; background: #0a0c11; color: #e2e8f0; font-family: system-ui, sans-serif">
-        <h1>Now Playing Custom Theme Builder</h1>
-        <p>This builder needs JavaScript. It runs entirely in your browser — nothing is uploaded.</p>
+        <h1>Now Playing Template Builder</h1>
+        <p>
+          A free browser tool for designing the now-playing overlay a DJ stream shows on screen: track
+          title, artist, label, BPM, key, rating and artwork, on a card you lay out yourself.
+        </p>
+        <p>
+          Pick a classic card, a cassette tape or a neon cyber frame, then set colours, fonts, width and
+          scale, chips, a spectrum wave and entrance animations. The builder exports one self-contained
+          <code>custom_html_template.html</code> for <a href="https://www.triode.app/">Now Playing</a>
+          (Triode) and an OBS Studio browser source. It runs entirely in your browser — nothing is uploaded
+          and there is no sign-up.
+        </p>
+        <p>
+          This page needs JavaScript to run. Source and notes:
+          <a href="https://github.com/jakarl-tools/now-playing-template-builder">github.com/jakarl-tools/now-playing-template-builder</a>.
+        </p>
       </div>
     </noscript>
     <script type="module" src="/src/main.tsx"></script>

@@ -1481,10 +1481,18 @@ body{font-family:var(--np-font);background:transparent;overflow:hidden}
   font-style:var(--np-style,normal);text-wrap:pretty;
   display:-webkit-box;-webkit-box-orient:vertical;
   -webkit-line-clamp:var(--np-title-lines,2);overflow:hidden}
+/* The line clamp clips at the padding box, and a .98 line-height leaves the
+   glyphs hanging over both edges of their line box: the cap tops above it and
+   the tails of g, y and j below. Em-based padding inside the clip box gives
+   them room, and the equal negative margin returns that space to the layout,
+   so the gaps above and below the title are unchanged. The plate variant has
+   its own padding. */
+.np-title:not(.has-bg){padding:.16em 0;margin:-.16em 0}
 /* background plate hugging just the title text */
-.np-title.has-bg{width:fit-content;max-width:100%;padding:.16em .34em;
+.np-title.has-bg{width:fit-content;max-width:100%;padding:.16em .34em .18em;
   background:var(--np-title-bg);border-radius:var(--np-title-radius,10px);
-  border:var(--np-title-border,0px solid transparent);box-shadow:var(--np-title-shadow,none)}
+  border:var(--np-title-border,0px solid transparent);box-shadow:var(--np-title-shadow,none);
+  margin-bottom:-.02em}
 .np-artist-row{display:flex;align-items:center;gap:9px;margin-top:clamp(7px,1.1vw,12px);
   min-width:0;max-width:100%}
 /* background plate hugging just the artist line */

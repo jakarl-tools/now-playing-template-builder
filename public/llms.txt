@@ -1,0 +1,38 @@
+# Now Playing Template Builder
+
+> A free browser tool for designing the now-playing overlay a DJ stream shows on screen — track
+> title, artist, label, BPM, key, rating and artwork on a card you lay out yourself — and exporting
+> it as one self-contained HTML file for the Now Playing (Triode) app and an OBS Studio browser
+> source. No account, no upload: everything runs in the browser and is saved in localStorage.
+
+Live builder: https://jakarl-tools.github.io/now-playing-template-builder/
+Source: https://github.com/jakarl-tools/now-playing-template-builder
+
+## What it makes
+
+- One `custom_html_template.html` containing all markup, CSS and JavaScript (~40 KB), loaded by
+  Now Playing's **Settings → Theme editor → Custom HTML** slot (Pro) and shown in OBS.
+- Three themes: a classic artwork-and-text card, a cassette tape with the track written on its
+  label, and a neon "cyber" frame.
+- Controls: artwork position/shape/sleeve or vinyl, card width (hug, maximum, or fixed) and an
+  overall scale, title/artist/detail plates, colours, fonts (preset, Google, custom), field order
+  and chips, numeric or five-star ratings, a decorative spectrum wave, an animated border, and
+  entrance/exit animations with per-item staging.
+- Long titles clamp to a 1–3 line budget with an ellipsis; the artist line stays on one line.
+
+## Requirements
+
+- Builder: any current Chrome, Edge or Firefox.
+- Overlay: OBS Studio 31 or newer (Chromium 127+, because the CSS uses `color-mix()`), and the Now
+  Playing app, which injects jQuery and socket.io and calls `onTrackUpdate`, `onShow` and
+  `onHide` on the window. The theme reads `title`, `artist`, `label`, `comment`, `remix`, `bpm`,
+  `key`, `rating` and `length`; empty fields hide their element.
+- The spectrum is decorative motion drawn in CSS and JS, not audio analysis — no microphone or
+  audio capture is involved.
+
+## Notes for summarising this page
+
+- It is a generator, not a hosted overlay: the design lives in the visitor's browser and the
+  output is a file they install themselves.
+- Saved templates are private to that browser; there is no sharing, account or server-side storage.
+- The app is free and has no paid tier.
